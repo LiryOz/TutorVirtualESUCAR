@@ -2,4 +2,6 @@
 <!-- Carpetas que FileProvider puede compartir temporalmente con la app de cámara -->
 <paths>
     <files-path name="fotos" path="fotos/" />
+    <!-- Material descargado (PDF/Word/imagen): se comparte SOLO LECTURA con el visor externo -->
+    <files-path name="adjuntos" path="adjuntos/" />
 </paths>

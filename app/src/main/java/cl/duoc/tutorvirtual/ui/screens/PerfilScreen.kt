@@ -23,9 +23,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import cl.duoc.tutorvirtual.ui.components.CampoPassword
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -45,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,9 +65,15 @@ import cl.duoc.tutorvirtual.ui.components.MensajeError
 import cl.duoc.tutorvirtual.ui.components.SelectorFoto
 import cl.duoc.tutorvirtual.viewmodel.PerfilViewModel
 
-/** Perfil del usuario (formulario validado) + ajustes de la app. */
+/**
+ * Modificación de perfil (se guarda en Spring Boot), cambio de contraseña,
+ * foto y ajustes locales, y cierre de sesión.
+ */
 @Composable
-fun PerfilScreen(viewModel: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)) {
+fun PerfilScreen(
+    irAUsuarios: () -> Unit,
+    viewModel: PerfilViewModel = viewModel(factory = PerfilViewModel.Factory)
+) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val ajustes by viewModel.ajustes.collectAsStateWithLifecycle()
     val foto by viewModel.foto.collectAsStateWithLifecycle()
@@ -78,6 +92,19 @@ fun PerfilScreen(viewModel: PerfilViewModel = viewModel(factory = PerfilViewMode
         }
     }
     val snackbar = remember { SnackbarHostState() }
+    var verPassword by rememberSaveable { mutableStateOf(false) }
+    var confirmarSalida by remember { mutableStateOf(false) }
+
+    if (confirmarSalida) {
+        AlertDialog(
+            onDismissRequest = { confirmarSalida = false },
+            icon = { Icon(painterResource(R.drawable.ic_salir), contentDescription = null) },
+            title = { Text("¿Cerrar sesión?") },
+            text = { Text("Tus hitos y ajustes quedan guardados en este teléfono.") },
+            confirmButton = { TextButton(onClick = { confirmarSalida = false; viewModel.cerrarSesion() }) { Text("Cerrar sesión") } },
+            dismissButton = { TextButton(onClick = { confirmarSalida = false }) { Text("Cancelar") } }
+        )
+    }
 
     LaunchedEffect(estado.mensaje) {
         estado.mensaje?.let { snackbar.showSnackbar(it); viewModel.mensajeMostrado() }
@@ -93,31 +120,41 @@ fun PerfilScreen(viewModel: PerfilViewModel = viewModel(factory = PerfilViewMode
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Rol Visita: solo puede mirar (no ve controles para modificar)
+                val soloLectura = !estado.rol.puedeModificarDatos
 
                 // ---------- Foto de perfil (cámara / galería) ----------
-                Card(Modifier.fillMaxWidth()) {
-                    SelectorFoto(
-                        ruta = foto,
-                        alCambiar = viewModel::guardarFoto,
-                        titulo = "Foto de perfil",
-                        circular = true,
-                        modifier = Modifier.padding(16.dp)
-                    )
+                if (!soloLectura) {
+                    Card(Modifier.fillMaxWidth()) {
+                        SelectorFoto(
+                            ruta = foto,
+                            alCambiar = viewModel::guardarFoto,
+                            titulo = "Foto de perfil",
+                            circular = true,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
                 }
 
-                // ---------- Datos personales ----------
+                // ---------- Datos personales (backend) ----------
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Mis datos", style = MaterialTheme.typography.titleLarge)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(painterResource(R.drawable.ic_correo), contentDescription = null)
+                            Text(estado.correo, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        // El rol lo asigna el servidor; aquí solo se muestra con sus privilegios
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Rol: ${estado.rol.etiqueta}", style = MaterialTheme.typography.titleMedium)
+                                Text(estado.rol.describirPrivilegios(), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
 
-                        Text("Soy", style = MaterialTheme.typography.titleMedium)
-                        GrupoRadio(
-                            opciones = Rol.entries,
-                            seleccionada = estado.rol,
-                            etiqueta = { it.etiqueta },
-                            alElegir = viewModel::onRolChange
-                        )
-
+                        if (soloLectura) {
+                            Text(estado.nombre, style = MaterialTheme.typography.titleMedium)
+                        } else {
                         CampoValidado(
                             valor = estado.nombre, alCambiar = viewModel::onNombreChange,
                             etiqueta = "Nombre completo *", error = estado.errores.nombre,
@@ -128,15 +165,9 @@ fun PerfilScreen(viewModel: PerfilViewModel = viewModel(factory = PerfilViewMode
                             etiqueta = "RUT *", error = estado.errores.rut,
                             icono = R.drawable.ic_pauta, ayuda = "Sin puntos, con guion: 12345678-5"
                         )
-                        CampoValidado(
-                            valor = estado.correo, alCambiar = viewModel::onCorreoChange,
-                            etiqueta = "Correo *", error = estado.errores.correo,
-                            icono = R.drawable.ic_correo,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-                        )
 
                         // Campos que solo aplican al estudiante (dependencia entre campos)
-                        AnimatedVisibility(visible = estado.rol == Rol.ESTUDIANTE) {
+                        AnimatedVisibility(visible = estado.rol == Rol.Estudiante) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 CampoValidado(
                                     valor = estado.profesorGuia, alCambiar = viewModel::onProfesorGuiaChange,
@@ -167,6 +198,42 @@ fun PerfilScreen(viewModel: PerfilViewModel = viewModel(factory = PerfilViewMode
                                 }
                             }
                         }
+                        } // fin del formulario editable
+                    }
+                }
+
+                // ---------- Cambiar contraseña (backend) ----------
+                if (!soloLectura) Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().toggleable(value = verPassword, onValueChange = { verPassword = it }, role = Role.Button),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(painterResource(R.drawable.ic_candado), contentDescription = null)
+                            Text("Cambiar contraseña", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                            Icon(painterResource(R.drawable.ic_expandir), contentDescription = null,
+                                modifier = Modifier.rotate(if (verPassword) 180f else 0f))
+                        }
+                        AnimatedVisibility(verPassword) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                CampoPassword(estado.passwordActual, viewModel::onPasswordActualChange, "Contraseña actual", estado.errorPasswordActual)
+                                CampoPassword(estado.passwordNueva, viewModel::onPasswordNuevaChange, "Nueva contraseña", estado.errorPasswordNueva,
+                                    ayuda = "Mínimo 8 caracteres, con letras y números")
+                                CampoPassword(estado.passwordConfirmacion, viewModel::onPasswordConfirmacionChange, "Repetir nueva contraseña",
+                                    estado.errorPasswordConfirmacion)
+                                OutlinedButton(onClick = viewModel::cambiarPassword, enabled = !estado.cambiandoPassword, modifier = Modifier.fillMaxWidth()) {
+                                    if (estado.cambiandoPassword) CircularProgressIndicator(Modifier.size(20.dp)) else Text("Actualizar contraseña")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---------- Administración (solo ADMIN) ----------
+                if (estado.rol.puedeAdministrarUsuarios) {
+                    FilledTonalButton(onClick = irAUsuarios, modifier = Modifier.fillMaxWidth()) {
+                        Icon(painterResource(R.drawable.ic_admin), contentDescription = null)
+                        Text("Administrar usuarios y roles", Modifier.weight(1f).padding(start = 12.dp))
                     }
                 }
 
@@ -188,6 +255,11 @@ fun PerfilScreen(viewModel: PerfilViewModel = viewModel(factory = PerfilViewMode
                             alCambiar = viewModel::cambiarTextoGrande
                         )
                     }
+                }
+
+                OutlinedButton(onClick = { confirmarSalida = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Icon(painterResource(R.drawable.ic_salir), contentDescription = null)
+                    Text("Cerrar sesión", Modifier.padding(start = 8.dp))
                 }
             }
         }

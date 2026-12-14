@@ -31,7 +31,7 @@ import cl.duoc.tutorvirtual.R
 import cl.duoc.tutorvirtual.ui.components.RevisarRecordatoriosAlIniciar
 import cl.duoc.tutorvirtual.ui.navigation.AppNavHost
 import cl.duoc.tutorvirtual.ui.navigation.DestinoPrincipal
-import cl.duoc.tutorvirtual.ui.navigation.Rutas
+import cl.duoc.tutorvirtual.ui.navigation.destinoPadre
 import cl.duoc.tutorvirtual.ui.navigation.navegarPrincipal
 import cl.duoc.tutorvirtual.ui.navigation.tituloDeRuta
 
@@ -43,7 +43,7 @@ import cl.duoc.tutorvirtual.ui.navigation.tituloDeRuta
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass) {
+fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass, miCorreo: String) {
     val navController = rememberNavController()
     val entradaActual by navController.currentBackStackEntryAsState()
     val rutaActual = entradaActual?.destination?.route
@@ -56,11 +56,7 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass) {
     RevisarRecordatoriosAlIniciar()
 
     // Qué ítem de la barra se marca: las sub-pantallas marcan a su "padre"
-    fun estaSeleccionado(destino: DestinoPrincipal) = when (rutaActual) {
-        Rutas.GUIA_DETALLE -> destino == DestinoPrincipal.GUIA
-        Rutas.HITO_FORM -> destino == DestinoPrincipal.HITOS
-        else -> destino.ruta == rutaActual
-    }
+    fun estaSeleccionado(destino: DestinoPrincipal) = destinoPadre(rutaActual) == destino
 
     // Colores de los ítems de la barra: íconos y letras blancas sobre el verde;
     // la pestaña elegida se marca con el verde acento.
@@ -87,7 +83,7 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass) {
                         selected = estaSeleccionado(destino),
                         onClick = { navController.navegarPrincipal(destino.ruta) },
                         icon = { Icon(painterResource(destino.icono), contentDescription = null) },
-                        label = { Text(destino.etiqueta) },
+                        label = { Text(destino.etiqueta, maxLines = 1) },
                         colors = coloresRail
                     )
                 }
@@ -120,7 +116,7 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass) {
                                 selected = estaSeleccionado(destino),
                                 onClick = { navController.navegarPrincipal(destino.ruta) },
                                 icon = { Icon(painterResource(destino.icono), contentDescription = null) },
-                                label = { Text(destino.etiqueta) },
+                                label = { Text(destino.etiqueta, maxLines = 1) },
                                 colors = coloresBarra
                             )
                         }
@@ -128,7 +124,7 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass) {
                 }
             }
         ) { padding ->
-            AppNavHost(navController, Modifier.padding(padding))
+            AppNavHost(navController, miCorreo, Modifier.padding(padding))
         }
     }
 }

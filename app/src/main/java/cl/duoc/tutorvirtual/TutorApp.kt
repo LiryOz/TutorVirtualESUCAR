@@ -4,8 +4,24 @@ import android.app.Application
 import android.content.Context
 import cl.duoc.tutorvirtual.data.local.datastore.dataStore
 import cl.duoc.tutorvirtual.data.local.room.AppDatabase
+import cl.duoc.tutorvirtual.data.remote.ClienteHttp
+import cl.duoc.tutorvirtual.data.remote.InterceptorBackend
+import cl.duoc.tutorvirtual.data.repository.AuthRepository
+import cl.duoc.tutorvirtual.data.repository.AuthRepositoryRemoto
+import cl.duoc.tutorvirtual.data.repository.CalendarioRepository
+import cl.duoc.tutorvirtual.data.repository.CalendarioRepositoryRemoto
 import cl.duoc.tutorvirtual.data.repository.HitoRepository
 import cl.duoc.tutorvirtual.data.repository.PreferenciasRepository
+import cl.duoc.tutorvirtual.data.repository.TareaRepository
+import cl.duoc.tutorvirtual.data.repository.TareaRepositoryLocal
+import cl.duoc.tutorvirtual.data.repository.UsuariosRepository
+import cl.duoc.tutorvirtual.data.repository.UsuariosRepositoryRemoto
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * Clase Application: existe una sola vez mientras la app está abierta.
@@ -14,14 +30,58 @@ import cl.duoc.tutorvirtual.data.repository.PreferenciasRepository
  */
 class TutorApp : Application() {
     val contenedor: ContenedorApp by lazy { ContenedorApp(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // La primera vez que se abre la app se crean las tareas de Título I y II con su PDF
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val preferencias = contenedor.preferencias
+            if (!preferencias.tareasInicialesCargadas.first()) {
+                contenedor.tareaRepository.cargarTareasIniciales()
+                preferencias.marcarTareasInicialesCargadas()
+            }
+        }
+    }
 }
 
-/** Crea los repositorios una sola vez (inyección de dependencias manual y simple). */
+/**
+ * Crea los repositorios una sola vez (inyección de dependencias manual y simple).
+ *  - En el BACKEND (notebook): usuarios y calendario.
+ *  - En el CELULAR: hitos, tareas, archivos, sesión y ajustes.
+ */
 class ContenedorApp(context: Context) {
-    val hitoRepository: HitoRepository by lazy {
-        HitoRepository(AppDatabase.obtener(context).hitoDao())
+    private val baseDatos by lazy { AppDatabase.obtener(context) }
+
+    val preferencias: PreferenciasRepository by lazy { PreferenciasRepository(context.dataStore) }
+
+    /** Cliente del backend: usa la IP guardada, agrega el token y cierra la sesión si responde 401. */
+    private val tutorApi by lazy {
+        ClienteHttp.crearTutorApi(
+            InterceptorBackend(
+                obtenerServidor = { preferencias.servidor.first() },
+                obtenerToken = { preferencias.token.first() },
+                alExpirar = { preferencias.cerrarSesion() }
+            )
+        )
     }
-    val preferencias: PreferenciasRepository by lazy {
-        PreferenciasRepository(context.dataStore)
+
+    // ---------- Backend ----------
+    val authRepository: AuthRepository by lazy { AuthRepositoryRemoto(tutorApi, preferencias) }
+
+    val usuariosRepository: UsuariosRepository by lazy { UsuariosRepositoryRemoto(tutorApi) }
+
+    val calendarioRepository: CalendarioRepository by lazy {
+        CalendarioRepositoryRemoto(tutorApi, ClienteHttp.crearFeriadosApi(), baseDatos.eventoDao())
+    }
+
+    // ---------- Solo en el celular ----------
+    val hitoRepository: HitoRepository by lazy { HitoRepository(baseDatos.hitoDao()) }
+
+    val tareaRepository: TareaRepository by lazy {
+        TareaRepositoryLocal(
+            dao = baseDatos.tareaDao(),
+            carpeta = File(context.filesDir, "material"),   // carpeta privada de la app
+            abrirAsset = { ruta -> context.assets.open(ruta) }
+        )
     }
 }

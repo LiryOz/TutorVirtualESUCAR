@@ -9,9 +9,12 @@ import cl.duoc.tutorvirtual.TutorApp
 import cl.duoc.tutorvirtual.data.model.EstadoHito
 import cl.duoc.tutorvirtual.data.model.Hito
 import cl.duoc.tutorvirtual.data.repository.HitoRepository
+import cl.duoc.tutorvirtual.data.model.Perfil
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -20,7 +23,8 @@ import java.time.LocalDate
 data class HitosUiState(
     val cargando: Boolean = true,
     val hitos: List<Hito> = emptyList(),
-    val hoy: LocalDate = LocalDate.now()
+    val hoy: LocalDate = LocalDate.now(),
+    val puedeModificar: Boolean = true      // false para el rol Visita
 ) {
     val terminados: Int get() = hitos.count { it.estado.estaTerminado }
 
@@ -35,11 +39,15 @@ data class HitosUiState(
  * ViewModel de "Mis hitos".
  * Observa la tabla de Room: cuando un hito cambia, la lista se actualiza sola.
  */
-class HitosViewModel(private val repositorio: HitoRepository) : ViewModel() {
+class HitosViewModel(
+    private val repositorio: HitoRepository,
+    perfil: Flow<Perfil> = flowOf(Perfil())
+) : ViewModel() {
 
-    val estado: StateFlow<HitosUiState> = repositorio.observarHitos()
-        .map { HitosUiState(cargando = false, hitos = it, hoy = LocalDate.now()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HitosUiState())
+    val estado: StateFlow<HitosUiState> =
+        combine(repositorio.observarHitos(), perfil) { hitos, p ->
+            HitosUiState(cargando = false, hitos = hitos, hoy = LocalDate.now(), puedeModificar = p.rol.puedeModificarDatos)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HitosUiState())
 
     private var ultimoEliminado: Hito? = null
 
@@ -74,7 +82,7 @@ class HitosViewModel(private val repositorio: HitoRepository) : ViewModel() {
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TutorApp
-                HitosViewModel(app.contenedor.hitoRepository)
+                HitosViewModel(app.contenedor.hitoRepository, app.contenedor.preferencias.perfil)
             }
         }
     }

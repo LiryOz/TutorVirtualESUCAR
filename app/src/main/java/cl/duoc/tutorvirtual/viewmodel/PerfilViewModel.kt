@@ -8,10 +8,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import cl.duoc.tutorvirtual.TutorApp
 import cl.duoc.tutorvirtual.data.model.Ajustes
 import cl.duoc.tutorvirtual.data.model.Asignatura
-import cl.duoc.tutorvirtual.data.model.Perfil
 import cl.duoc.tutorvirtual.data.model.Rol
+import cl.duoc.tutorvirtual.data.remote.mensajeUsuario
+import cl.duoc.tutorvirtual.data.repository.AuthRepository
 import cl.duoc.tutorvirtual.data.repository.PreferenciasRepository
 import cl.duoc.tutorvirtual.nativo.GestorFotos
+import cl.duoc.tutorvirtual.validation.AuthValidator
 import cl.duoc.tutorvirtual.validation.PerfilErrores
 import cl.duoc.tutorvirtual.validation.PerfilValidator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,31 +32,42 @@ data class PerfilUiState(
     val correo: String = "",
     val asignatura: Asignatura? = null,
     val profesorGuia: String = "",
-    val rol: Rol = Rol.ESTUDIANTE,
+    val rol: Rol = Rol.Estudiante,
     val errores: PerfilErrores = PerfilErrores(),
     val cargando: Boolean = true,
     val guardando: Boolean = false,
-    val mensaje: String? = null
+    val mensaje: String? = null,
+    // Cambio de contraseña
+    val passwordActual: String = "",
+    val passwordNueva: String = "",
+    val passwordConfirmacion: String = "",
+    val errorPasswordActual: String? = null,
+    val errorPasswordNueva: String? = null,
+    val errorPasswordConfirmacion: String? = null,
+    val cambiandoPassword: Boolean = false
 )
 
-/** ViewModel del perfil: formulario validado + ajustes, todo guardado en DataStore. */
-class PerfilViewModel(private val preferencias: PreferenciasRepository) : ViewModel() {
+/**
+ * Modificación del perfil: se guarda en Spring Boot (PUT /usuarios/me) y se copia en DataStore.
+ * La foto y los ajustes son solo locales (no viajan al servidor).
+ */
+class PerfilViewModel(
+    private val auth: AuthRepository,
+    private val preferencias: PreferenciasRepository
+) : ViewModel() {
 
     private val _estado = MutableStateFlow(PerfilUiState())
     val estado: StateFlow<PerfilUiState> = _estado.asStateFlow()
 
-    /** Los ajustes se guardan apenas se tocan los Switch, por eso se observan directo. */
     val ajustes: StateFlow<Ajustes> = preferencias.ajustes
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Ajustes())
 
-    /** La foto viene de DataStore (se guarda apenas se toma, ver Etapa 8). */
     val foto: StateFlow<String?> = preferencias.perfil.map { it.foto }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
-        // Cargar una vez el perfil guardado en el formulario
         viewModelScope.launch {
-            val p = preferencias.perfil.first()
+            val p = auth.perfil.first()
             _estado.update {
                 it.copy(
                     nombre = p.nombre, rut = p.rut, correo = p.correo,
@@ -73,10 +86,6 @@ class PerfilViewModel(private val preferencias: PreferenciasRepository) : ViewMo
         it.copy(rut = v, errores = it.errores.copy(rut = PerfilValidator.validarRut(v)))
     }
 
-    fun onCorreoChange(v: String) = _estado.update {
-        it.copy(correo = v, errores = it.errores.copy(correo = PerfilValidator.validarCorreo(v)))
-    }
-
     fun onAsignaturaChange(v: Asignatura) = _estado.update {
         it.copy(asignatura = v, errores = it.errores.copy(asignatura = null))
     }
@@ -85,37 +94,63 @@ class PerfilViewModel(private val preferencias: PreferenciasRepository) : ViewMo
         it.copy(profesorGuia = v, errores = it.errores.copy(profesorGuia = PerfilValidator.validarProfesorGuia(v, it.rol)))
     }
 
-    /** Cambiar el rol afecta qué campos son obligatorios: se re-validan. */
-    fun onRolChange(v: Rol) = _estado.update {
-        it.copy(
-            rol = v,
-            errores = it.errores.copy(
-                asignatura = if (it.errores.asignatura != null) PerfilValidator.validarAsignatura(it.asignatura, v) else null,
-                profesorGuia = if (it.errores.profesorGuia != null) PerfilValidator.validarProfesorGuia(it.profesorGuia, v) else null
-            )
-        )
-    }
-
     fun guardar() {
         val s = _estado.value
+        if (s.guardando || !s.rol.puedeModificarDatos) return   // la Visita no modifica nada
+        // El correo no se edita (identifica la cuenta), por eso se valida solo lo editable
         val errores = PerfilValidator.validarTodo(s.nombre, s.rut, s.correo, s.asignatura, s.profesorGuia, s.rol)
+            .copy(correo = null)
         if (errores.hayErrores) {
             _estado.update { it.copy(errores = errores, mensaje = "Revisa los campos marcados en rojo") }
             return
         }
         viewModelScope.launch {
             _estado.update { it.copy(errores = errores, guardando = true) }
-            val fotoActual = preferencias.perfil.first().foto
-            preferencias.guardarPerfil(
-                Perfil(
-                    nombre = s.nombre.trim(), rut = s.rut.trim().uppercase(), correo = s.correo.trim(),
-                    asignatura = s.asignatura, profesorGuia = s.profesorGuia.trim(),
-                    rol = s.rol, foto = fotoActual
-                )
-            )
-            _estado.update { it.copy(guardando = false, mensaje = "Perfil guardado") }
+            try {
+                val p = auth.actualizarPerfil(s.nombre, s.rut, s.asignatura, s.profesorGuia)
+                _estado.update { it.copy(guardando = false, rut = p.rut, mensaje = "Perfil actualizado en el servidor") }
+            } catch (e: Exception) {
+                _estado.update { it.copy(guardando = false, mensaje = e.mensajeUsuario) }
+            }
         }
     }
+
+    // ---------- Contraseña ----------
+
+    fun onPasswordActualChange(v: String) = _estado.update { it.copy(passwordActual = v, errorPasswordActual = null) }
+
+    fun onPasswordNuevaChange(v: String) = _estado.update {
+        it.copy(passwordNueva = v, errorPasswordNueva = AuthValidator.validarPasswordNueva(v))
+    }
+
+    fun onPasswordConfirmacionChange(v: String) = _estado.update {
+        it.copy(passwordConfirmacion = v, errorPasswordConfirmacion = AuthValidator.validarConfirmacion(it.passwordNueva, v))
+    }
+
+    fun cambiarPassword() {
+        val s = _estado.value
+        if (s.cambiandoPassword || !s.rol.puedeModificarDatos) return
+        val eActual = AuthValidator.validarPasswordLogin(s.passwordActual)
+        val eNueva = AuthValidator.validarPasswordNueva(s.passwordNueva)
+        val eConf = AuthValidator.validarConfirmacion(s.passwordNueva, s.passwordConfirmacion)
+        if (eActual != null || eNueva != null || eConf != null) {
+            _estado.update { it.copy(errorPasswordActual = eActual, errorPasswordNueva = eNueva, errorPasswordConfirmacion = eConf) }
+            return
+        }
+        viewModelScope.launch {
+            _estado.update { it.copy(cambiandoPassword = true) }
+            try {
+                val msg = auth.cambiarPassword(s.passwordActual, s.passwordNueva)
+                _estado.update {
+                    it.copy(cambiandoPassword = false, passwordActual = "", passwordNueva = "", passwordConfirmacion = "", mensaje = msg)
+                }
+            } catch (e: Exception) {
+                _estado.update { it.copy(cambiandoPassword = false, mensaje = e.mensajeUsuario) }
+            }
+        }
+    }
+
+    // ---------- Locales ----------
 
     fun cambiarRecordatorios(activo: Boolean) {
         viewModelScope.launch { preferencias.cambiarRecordatorios(activo) }
@@ -134,6 +169,10 @@ class PerfilViewModel(private val preferencias: PreferenciasRepository) : ViewMo
         }
     }
 
+    fun cerrarSesion() {
+        viewModelScope.launch { auth.cerrarSesion() }
+    }
+
     fun mensajeMostrado() = _estado.update { it.copy(mensaje = null) }
 
     fun avisar(texto: String) = _estado.update { it.copy(mensaje = texto) }
@@ -141,8 +180,8 @@ class PerfilViewModel(private val preferencias: PreferenciasRepository) : ViewMo
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                val app = this[APPLICATION_KEY] as TutorApp
-                PerfilViewModel(app.contenedor.preferencias)
+                val c = (this[APPLICATION_KEY] as TutorApp).contenedor
+                PerfilViewModel(c.authRepository, c.preferencias)
             }
         }
     }

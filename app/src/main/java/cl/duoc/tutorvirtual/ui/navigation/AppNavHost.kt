@@ -12,7 +12,16 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import cl.duoc.tutorvirtual.data.model.TipoAdjunto
+import cl.duoc.tutorvirtual.ui.screens.CalendarioScreen
+import cl.duoc.tutorvirtual.ui.screens.EventoFormScreen
 import cl.duoc.tutorvirtual.ui.screens.FaqScreen
+import cl.duoc.tutorvirtual.ui.screens.TareaDetalleScreen
+import cl.duoc.tutorvirtual.ui.screens.TareaFormScreen
+import cl.duoc.tutorvirtual.ui.screens.TareasScreen
+import cl.duoc.tutorvirtual.ui.screens.UsuariosScreen
+import cl.duoc.tutorvirtual.ui.screens.VisorDocumentoScreen
+import java.time.LocalDate
 import cl.duoc.tutorvirtual.ui.screens.GuiaDetalleScreen
 import cl.duoc.tutorvirtual.ui.screens.GuiaScreen
 import cl.duoc.tutorvirtual.ui.screens.HitoFormScreen
@@ -25,7 +34,7 @@ import cl.duoc.tutorvirtual.ui.screens.PerfilScreen
  * Cada composable(ruta) registra una pantalla.
  */
 @Composable
-fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Modifier = Modifier) {
     NavHost(
         navController = navController,
         startDestination = Rutas.INICIO,
@@ -79,7 +88,74 @@ fun AppNavHost(navController: NavHostController, modifier: Modifier = Modifier) 
                 alTerminar = { navController.popBackStack() }
             )
         }
-        composable(Rutas.PERFIL) { PerfilScreen() }
+        composable(Rutas.PERFIL) { PerfilScreen(irAUsuarios = { navController.navigate(Rutas.USUARIOS) }) }
+        composable(Rutas.USUARIOS) { UsuariosScreen(miCorreo = miCorreo) }
+
+        // ---------- Tareas y material (backend) ----------
+        composable(Rutas.TAREAS) {
+            TareasScreen(
+                abrirTarea = { navController.navigate(Rutas.tareaDetalle(it)) },
+                nuevaTarea = { navController.navigate(Rutas.tareaForm()) }
+            )
+        }
+        composable(Rutas.TAREA_DETALLE, arguments = listOf(navArgument("tareaId") { type = NavType.LongType })) { e ->
+            TareaDetalleScreen(
+                tareaId = e.arguments?.getLong("tareaId") ?: 0L,
+                editarTarea = { navController.navigate(Rutas.tareaForm(it)) },
+                verDocumento = { ruta, tipo, mime -> navController.navigate(Rutas.visor(ruta, tipo, mime)) },
+                alEliminar = { navController.popBackStack() }
+            )
+        }
+        composable(
+            Rutas.TAREA_FORM,
+            arguments = listOf(navArgument("tareaId") { type = NavType.LongType; defaultValue = -1L })
+        ) { e ->
+            val id = e.arguments?.getLong("tareaId")?.takeIf { it > 0 }
+            TareaFormScreen(
+                tareaId = id,
+                alGuardar = { guardada ->
+                    // Al crear, se pasa directo al detalle para adjuntar el material
+                    navController.popBackStack()
+                    if (id == null) navController.navigate(Rutas.tareaDetalle(guardada))
+                },
+                alCancelar = { navController.popBackStack() }
+            )
+        }
+        composable(
+            Rutas.VISOR,
+            arguments = listOf(
+                navArgument("ruta") { type = NavType.StringType },
+                navArgument("tipo") { type = NavType.StringType },
+                navArgument("mime") { type = NavType.StringType }
+            )
+        ) { e ->
+            VisorDocumentoScreen(
+                ruta = e.arguments?.getString("ruta").orEmpty(),
+                tipo = TipoAdjunto.desdeCodigo(e.arguments?.getString("tipo")),
+                mime = e.arguments?.getString("mime") ?: "application/pdf"
+            )
+        }
+
+        // ---------- Calendario académico (backend + caché Room + API externa) ----------
+        composable(Rutas.CALENDARIO) {
+            CalendarioScreen(
+                nuevaActividad = { fecha -> navController.navigate(Rutas.eventoForm(fecha = fecha)) },
+                editarActividad = { id -> navController.navigate(Rutas.eventoForm(id = id)) }
+            )
+        }
+        composable(
+            Rutas.EVENTO_FORM,
+            arguments = listOf(
+                navArgument("eventoId") { type = NavType.LongType; defaultValue = -1L },
+                navArgument("fecha") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { e ->
+            EventoFormScreen(
+                eventoId = e.arguments?.getLong("eventoId")?.takeIf { it > 0 },
+                fechaSugerida = e.arguments?.getString("fecha")?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+                alTerminar = { navController.popBackStack() }
+            )
+        }
     }
 }
 

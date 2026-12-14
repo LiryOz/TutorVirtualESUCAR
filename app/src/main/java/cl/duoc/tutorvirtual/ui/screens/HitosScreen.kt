@@ -80,11 +80,14 @@ fun HitosScreen(
         contentWindowInsets = WindowInsets(0),   // el Scaffold principal ya aplica los márgenes
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = nuevoHito,
-                icon = { Icon(painterResource(R.drawable.ic_agregar), contentDescription = null) },
-                text = { Text("Nuevo hito") }
-            )
+            // El rol Visita no ve el botón para crear
+            if (estado.puedeModificar) {
+                ExtendedFloatingActionButton(
+                    onClick = nuevoHito,
+                    icon = { Icon(painterResource(R.drawable.ic_agregar), contentDescription = null) },
+                    text = { Text("Nuevo hito") }
+                )
+            }
         }
     ) { padding ->
         if (estado.cargando) {
@@ -122,6 +125,7 @@ fun HitosScreen(
                 TarjetaHito(
                     hito = hito,
                     hoy = estado.hoy,
+                    puedeModificar = estado.puedeModificar,
                     alMarcar = { viewModel.marcarEntregado(hito, it) },
                     alEditar = { editarHito(hito.id) },
                     alEliminar = { hitoAEliminar = hito },
@@ -158,6 +162,7 @@ fun HitosScreen(
 private fun TarjetaHito(
     hito: Hito,
     hoy: LocalDate,
+    puedeModificar: Boolean,
     alMarcar: (Boolean) -> Unit,
     alEditar: () -> Unit,
     alEliminar: () -> Unit,
@@ -174,7 +179,7 @@ private fun TarjetaHito(
     )
 
     Card(
-        onClick = alEditar,
+        onClick = { if (puedeModificar) alEditar() },   // la Visita no abre el formulario
         modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = elevacion)
     ) {
@@ -183,7 +188,7 @@ private fun TarjetaHito(
             Checkbox(
                 checked = hito.estado.estaTerminado,
                 onCheckedChange = alMarcar,
-                enabled = hito.estado != EstadoHito.APROBADO
+                enabled = puedeModificar && hito.estado != EstadoHito.APROBADO
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(hito.titulo, style = MaterialTheme.typography.titleMedium)
@@ -207,8 +212,10 @@ private fun TarjetaHito(
                     )
                 }
             }
-            IconButton(onClick = alEliminar) {
-                Icon(painterResource(R.drawable.ic_eliminar), contentDescription = "Eliminar ${hito.titulo}")
+            if (puedeModificar) {
+                IconButton(onClick = alEliminar) {
+                    Icon(painterResource(R.drawable.ic_eliminar), contentDescription = "Eliminar ${hito.titulo}")
+                }
             }
         }
     }

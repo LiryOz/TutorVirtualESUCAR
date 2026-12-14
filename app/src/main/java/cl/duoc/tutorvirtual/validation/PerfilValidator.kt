@@ -51,11 +51,11 @@ object PerfilValidator {
     }
 
     fun validarAsignatura(asignatura: Asignatura?, rol: Rol): String? =
-        if (rol == Rol.ESTUDIANTE && asignatura == null) "Selecciona tu asignatura" else null
+        if (rol == Rol.Estudiante && asignatura == null) "Selecciona tu asignatura" else null
 
     /** Dependencia entre campos: el profesor guía solo se pide si el rol es estudiante. */
     fun validarProfesorGuia(profesor: String, rol: Rol): String? {
-        if (rol == Rol.PROFESOR_GUIA) return null
+        if (rol != Rol.Estudiante) return null
         val p = profesor.trim()
         return when {
             p.isEmpty() -> "Indica el nombre de tu profesor guía"

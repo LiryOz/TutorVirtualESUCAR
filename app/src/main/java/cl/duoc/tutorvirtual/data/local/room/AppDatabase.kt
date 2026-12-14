@@ -6,14 +6,26 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.LocalDate
 
-/** Base de datos local SQLite de la app (2.5.1 Room: @Database). */
-@Database(entities = [HitoEntity::class], version = 1, exportSchema = false)
+/**
+ * Base de datos local SQLite de la app (2.5.1 Room: @Database).
+ *  - hitos: entregas propias del estudiante.
+ *  - tareas y adjuntos: tareas y material (PDF, Word, fotos) que publican los docentes.
+ *  - eventos: COPIA del calendario del backend, para verlo sin conexión.
+ */
+@Database(
+    entities = [HitoEntity::class, EventoEntity::class, TareaEntity::class, AdjuntoEntity::class],
+    version = 3,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun hitoDao(): HitoDao
+    abstract fun eventoDao(): EventoDao
+    abstract fun tareaDao(): TareaDao
 
     companion object {
         // Guardamos la base creada para no abrirla dos veces
@@ -28,9 +40,43 @@ abstract class AppDatabase : RoomDatabase() {
                     "tutor_virtual.db"           // nombre del archivo dentro del teléfono
                 )
                     .addCallback(DatosIniciales)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
                     .build()
             }
             return instancia!!
+        }
+    }
+
+    /*
+     * MIGRACIONES: cuando cambian las tablas se sube la "version" y se explica a Room cómo
+     * pasar de la versión vieja a la nueva SIN borrar los hitos que el usuario ya tenía.
+     */
+
+    /** Versión 1 -> 2: se agrega la tabla del calendario. */
+    private object MIGRACION_1_2 : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `eventos` (`id` INTEGER NOT NULL, `titulo` TEXT NOT NULL, " +
+                    "`descripcion` TEXT, `inicioEpochDay` INTEGER NOT NULL, `finEpochDay` INTEGER NOT NULL, " +
+                    "`categoria` TEXT NOT NULL, `actualizadoPor` TEXT, PRIMARY KEY(`id`))"
+            )
+        }
+    }
+
+    /** Versión 2 -> 3: las tareas pasan a guardarse en el celular, con su tabla de adjuntos. */
+    private object MIGRACION_2_3 : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP TABLE IF EXISTS `tareas`")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `tareas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`titulo` TEXT NOT NULL, `descripcion` TEXT NOT NULL, `asignatura` TEXT NOT NULL, " +
+                    "`fechaEntregaEpochDay` INTEGER, `autorCorreo` TEXT NOT NULL, `autorNombre` TEXT NOT NULL)"
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `adjuntos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`tareaId` INTEGER NOT NULL, `nombreArchivo` TEXT NOT NULL, `tipoMime` TEXT NOT NULL, " +
+                    "`tipo` TEXT NOT NULL, `tamanoBytes` INTEGER NOT NULL, `ruta` TEXT NOT NULL)"
+            )
         }
     }
 

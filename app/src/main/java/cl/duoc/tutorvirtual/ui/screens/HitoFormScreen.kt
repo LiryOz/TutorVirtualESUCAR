@@ -50,7 +50,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.tutorvirtual.R
 import cl.duoc.tutorvirtual.data.model.EstadoHito
+import cl.duoc.tutorvirtual.ui.components.CampoFecha
 import cl.duoc.tutorvirtual.ui.components.CampoValidado
+import cl.duoc.tutorvirtual.ui.components.SelectorFecha
 import cl.duoc.tutorvirtual.ui.components.MensajeError
 import cl.duoc.tutorvirtual.ui.components.SelectorFoto
 import cl.duoc.tutorvirtual.validation.HitoValidator
@@ -196,57 +198,6 @@ fun HitoFormScreen(
 
 @Composable
 private fun Spacer8() = Box(Modifier.height(8.dp))
-
-/** Campo de solo lectura que abre el calendario al tocarlo. */
-@Composable
-private fun CampoFecha(fecha: LocalDate?, error: String?, alTocar: () -> Unit) {
-    Box {
-        OutlinedTextField(
-            value = fecha?.format(formatoFecha) ?: "",
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Fecha límite *") },
-            isError = error != null,
-            leadingIcon = { Icon(painterResource(R.drawable.ic_calendario), contentDescription = null) },
-            trailingIcon = {
-                if (error != null) Icon(painterResource(R.drawable.ic_error), contentDescription = "Campo con error", tint = MaterialTheme.colorScheme.error)
-                else if (fecha != null) Icon(painterResource(R.drawable.ic_ok), contentDescription = "Campo correcto", tint = MaterialTheme.colorScheme.primary)
-            },
-            supportingText = { Text(error ?: "Toca para elegir en el calendario") },
-            modifier = Modifier.fillMaxWidth()
-        )
-        // Capa transparente encima para que todo el campo responda al toque
-        Box(
-            Modifier
-                .matchParentSize()
-                .clickable(role = Role.Button, onClickLabel = "Elegir fecha", onClick = alTocar)
-        )
-    }
-}
-
-/** Calendario Material 3 (2.3.1: DatePicker). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SelectorFecha(inicial: LocalDate?, alElegir: (LocalDate) -> Unit, alCerrar: () -> Unit) {
-    // El DatePicker trabaja en milisegundos UTC; convertimos desde/hacia LocalDate
-    val estadoCalendario = rememberDatePickerState(
-        initialSelectedDateMillis = (inicial ?: LocalDate.now())
-            .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    )
-    DatePickerDialog(
-        onDismissRequest = alCerrar,
-        confirmButton = {
-            TextButton(onClick = {
-                estadoCalendario.selectedDateMillis?.let { ms ->
-                    alElegir(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate())
-                } ?: alCerrar()
-            }) { Text("Aceptar") }
-        },
-        dismissButton = { TextButton(onClick = alCerrar) { Text("Cancelar") } }
-    ) {
-        DatePicker(state = estadoCalendario)
-    }
-}
 
 /** Grupo de RadioButton: solo se puede elegir un estado (2.3.1). */
 @Composable

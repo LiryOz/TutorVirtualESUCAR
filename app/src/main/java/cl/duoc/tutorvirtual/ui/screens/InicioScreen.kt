@@ -33,6 +33,9 @@ import cl.duoc.tutorvirtual.R
 import cl.duoc.tutorvirtual.data.model.Rol
 import cl.duoc.tutorvirtual.ui.components.ChipEstado
 import cl.duoc.tutorvirtual.ui.components.ProgresoAnimado
+import cl.duoc.tutorvirtual.ui.components.Punto
+import cl.duoc.tutorvirtual.ui.components.colorDeCategoria
+import androidx.compose.foundation.layout.size
 import cl.duoc.tutorvirtual.ui.navigation.Rutas
 import cl.duoc.tutorvirtual.viewmodel.InicioViewModel
 
@@ -64,7 +67,7 @@ fun InicioScreen(
             )
             Text(
                 when {
-                    estado.perfil.rol == Rol.PROFESOR_GUIA -> "Modo profesor guía: puedes aprobar hitos."
+                    estado.perfil.rol != Rol.Estudiante -> "${estado.perfil.rol.etiqueta}: ${estado.perfil.rol.describirPrivilegios()}"
                     estado.perfil.asignatura != null -> estado.perfil.asignatura!!.etiqueta
                     else -> "Tu tutor para Trabajo de Título I, II y III."
                 },
@@ -121,10 +124,29 @@ fun InicioScreen(
                 }
             }
 
+            // Próximas actividades del calendario académico (caché local de Room)
+            if (estado.proximosEventos.isNotEmpty()) {
+                Card(onClick = { irA(Rutas.CALENDARIO) }, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Próximo en el calendario", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        estado.proximosEventos.forEach { e ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Punto(colorDeCategoria(e.categoria), Modifier.size(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(e.titulo, style = MaterialTheme.typography.titleSmall)
+                                    Text(rangoEvento(e), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Text("Accesos rápidos", style = MaterialTheme.typography.titleMedium)
+            AccesoRapido("Tareas y material de mis asignaturas", R.drawable.ic_tarea) { irA(Rutas.TAREAS) }
+            AccesoRapido("Calendario académico 2026", R.drawable.ic_calendario) { irA(Rutas.CALENDARIO) }
             AccesoRapido("Guía metodológica paso a paso", R.drawable.ic_guia) { irA(Rutas.GUIA) }
             AccesoRapido("Buscar una duda frecuente", R.drawable.ic_buscar) { irA(Rutas.FAQ) }
-            AccesoRapido("Revisar mis hitos", R.drawable.ic_hito) { irA(Rutas.HITOS) }
         }
     }
 }

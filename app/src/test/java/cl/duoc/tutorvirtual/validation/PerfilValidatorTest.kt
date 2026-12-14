@@ -44,14 +44,14 @@ class PerfilValidatorTest {
 
     @Test
     fun `estudiante debe indicar asignatura y profesor guia`() {
-        assertNotNull(PerfilValidator.validarAsignatura(null, Rol.ESTUDIANTE))
-        assertNotNull(PerfilValidator.validarProfesorGuia("", Rol.ESTUDIANTE))
-        assertNull(PerfilValidator.validarAsignatura(Asignatura.TT1, Rol.ESTUDIANTE))
+        assertNotNull(PerfilValidator.validarAsignatura(null, Rol.Estudiante))
+        assertNotNull(PerfilValidator.validarProfesorGuia("", Rol.Estudiante))
+        assertNull(PerfilValidator.validarAsignatura(Asignatura.TT1, Rol.Estudiante))
     }
 
     @Test
     fun `profesor guia no necesita asignatura ni profesor`() {
-        assertNull(PerfilValidator.validarAsignatura(null, Rol.PROFESOR_GUIA))
-        assertNull(PerfilValidator.validarProfesorGuia("", Rol.PROFESOR_GUIA))
+        assertNull(PerfilValidator.validarAsignatura(null, Rol.ProfesorGuia))
+        assertNull(PerfilValidator.validarProfesorGuia("", Rol.ProfesorGuia))
     }
 }

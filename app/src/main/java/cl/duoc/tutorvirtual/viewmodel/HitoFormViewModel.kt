@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -47,6 +48,7 @@ class HitoFormViewModel(
     private val repositorio: HitoRepository,
     private val hitoId: Long?,
     private val esProfesor: Flow<Boolean> = flowOf(false),
+    private val puedeModificar: Flow<Boolean> = flowOf(true),
     private val hoy: () -> LocalDate = { LocalDate.now() }
 ) : ViewModel() {
 
@@ -132,6 +134,11 @@ class HitoFormViewModel(
     fun guardar() {
         if (_estado.value.guardando) return
         viewModelScope.launch {
+            // Rol Visita: puede mirar el formulario, pero no guardar
+            if (!puedeModificar.first()) {
+                _estado.update { it.copy(mensaje = "Modo visita: no puedes modificar datos") }
+                return@launch
+            }
             val s = _estado.value
             val errores = HitoValidator.validarTodo(
                 titulo = s.titulo,
@@ -171,7 +178,8 @@ class HitoFormViewModel(
                 HitoFormViewModel(
                     repositorio = app.contenedor.hitoRepository,
                     hitoId = hitoId,
-                    esProfesor = app.contenedor.preferencias.esProfesor
+                    esProfesor = app.contenedor.preferencias.esProfesor,
+                    puedeModificar = app.contenedor.preferencias.perfil.map { it.rol.puedeModificarDatos }
                 )
             }
         }
