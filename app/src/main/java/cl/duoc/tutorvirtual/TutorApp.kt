@@ -55,11 +55,15 @@ class ContenedorApp(context: Context) {
 
     val preferencias: PreferenciasRepository by lazy { PreferenciasRepository(context.dataStore) }
 
-    /** Cliente del backend: usa la IP guardada, agrega el token y cierra la sesión si responde 401. */
+    /**
+     * Cliente del backend: agrega el token y cierra la sesión si responde 401.
+     * Versión publicada: siempre usa el servidor de Render (tutor.api.url en gradle.properties),
+     * aunque el celular tenga guardada una IP de una instalación anterior.
+     */
     private val tutorApi by lazy {
         ClienteHttp.crearTutorApi(
             InterceptorBackend(
-                obtenerServidor = { preferencias.servidor.first() },
+                obtenerServidor = { ClienteHttp.SERVIDOR_POR_DEFECTO },
                 obtenerToken = { preferencias.token.first() },
                 alExpirar = { preferencias.cerrarSesion() }
             )

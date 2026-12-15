@@ -16,8 +16,7 @@ sealed class ErrorApi(mensaje: String, causa: Throwable? = null) : Exception(men
     /** Backend apagado, IP equivocada, otra red WiFi o tiempo de espera agotado. */
     class SinConexion(causa: Throwable? = null) : ErrorApi("Sin conexión", causa) {
         override val mensajeUsuario =
-            "No se pudo conectar con el backend. Revisa que el notebook esté encendido, en la misma red WiFi " +
-                "y que la IP en \"Configurar servidor\" sea correcta."
+            "No se pudo conectar con el servidor. Revisa tu conexión a internet e inténtalo de nuevo."
     }
 
     /** 401: token vencido o credenciales malas. */

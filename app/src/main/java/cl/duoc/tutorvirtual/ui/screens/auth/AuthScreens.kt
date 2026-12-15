@@ -40,7 +40,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -78,7 +77,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import cl.duoc.tutorvirtual.BuildConfig
 import cl.duoc.tutorvirtual.R
 import cl.duoc.tutorvirtual.data.model.Asignatura
 import cl.duoc.tutorvirtual.ui.components.BarraFortaleza
@@ -279,47 +277,12 @@ fun LoginScreen(
             TextButton(onClick = irARegistro) { Text("Regístrate") }
         }
 
-        // Dirección del backend (IP del notebook en la misma red WiFi)
-        TextButton(onClick = viewModel::abrirServidor, modifier = Modifier.fillMaxWidth()) {
-            Text("Servidor: ${estado.servidor}  ·  Cambiar", style = MaterialTheme.typography.bodySmall)
+        // Versión publicada (Render): el servidor es fijo, así que no se muestra la opción de cambiarlo.
+        // Botón discreto que rellena el login con un usuario de prueba (también en el APK descargable).
+        SelectorUsuarioPrueba { cuenta ->
+            viewModel.onCorreoChange(cuenta.correo)
+            viewModel.onPasswordChange(cuenta.password)
         }
-
-        // Solo en compilaciones de depuración: rellena el login con un usuario de prueba
-        if (BuildConfig.DEBUG) {
-            SelectorUsuarioPrueba { cuenta ->
-                viewModel.onCorreoChange(cuenta.correo)
-                viewModel.onPasswordChange(cuenta.password)
-            }
-        }
-    }
-
-    if (estado.editandoServidor) {
-        AlertDialog(
-            onDismissRequest = viewModel::cerrarServidor,
-            title = { Text("Configurar servidor") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Escribe la IP del notebook donde corre el backend. El celular y el notebook deben " +
-                            "estar en la misma red WiFi. En el notebook la ves con el comando ipconfig.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    CampoValidado(
-                        valor = estado.servidorEscrito, alCambiar = viewModel::onServidorChange,
-                        etiqueta = "IP del notebook", error = estado.errorServidor,
-                        ayuda = "Ej: 192.168.1.50  (puerto 8080 por defecto)",
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::guardarServidor, enabled = !estado.probandoServidor) {
-                    if (estado.probandoServidor) CircularProgressIndicator(Modifier.size(20.dp))
-                    else Text("Guardar y probar")
-                }
-            },
-            dismissButton = { TextButton(onClick = viewModel::cerrarServidor) { Text("Cerrar") } }
-        )
     }
 }
 
