@@ -44,6 +44,9 @@ interface TutorApi {
     @GET("api/v1/usuarios")
     suspend fun listarUsuarios(): List<UsuarioDto>
 
+    @POST("api/v1/usuarios")
+    suspend fun crearUsuario(@Body body: CrearUsuarioRequest): UsuarioDto
+
     @PUT("api/v1/usuarios/{id}/rol")
     suspend fun cambiarRol(@Path("id") id: Long, @Body body: CambiarRolRequest): UsuarioDto
 

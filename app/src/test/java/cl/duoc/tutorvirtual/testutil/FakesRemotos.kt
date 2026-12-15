@@ -10,6 +10,7 @@ import cl.duoc.tutorvirtual.data.local.room.TareaEntity
 import cl.duoc.tutorvirtual.data.remote.ActualizarPerfilRequest
 import cl.duoc.tutorvirtual.data.remote.CambiarPasswordRequest
 import cl.duoc.tutorvirtual.data.remote.CambiarRolRequest
+import cl.duoc.tutorvirtual.data.remote.CrearUsuarioRequest
 import cl.duoc.tutorvirtual.data.remote.EventoDto
 import cl.duoc.tutorvirtual.data.remote.EventoRequest
 import cl.duoc.tutorvirtual.data.remote.FeriadoDto
@@ -47,6 +48,12 @@ class FakeTutorApi : TutorApi {
         usuario.copy(nombre = body.nombre, rut = body.rut, asignatura = body.asignatura, profesorGuia = body.profesorGuia).also { red() }
     override suspend fun cambiarPassword(body: CambiarPasswordRequest) = MensajeDto("Contraseña actualizada").also { red() }
     override suspend fun listarUsuarios(): List<UsuarioDto> { red(); return usuarios }
+    var ultimoCreado: CrearUsuarioRequest? = null
+    override suspend fun crearUsuario(body: CrearUsuarioRequest): UsuarioDto {
+        red()
+        ultimoCreado = body
+        return UsuarioDto(50, body.nombre, body.rut, body.correo, body.rol, body.asignatura, body.profesorGuia).also { usuarios += it }
+    }
     override suspend fun cambiarRol(id: Long, body: CambiarRolRequest) = usuarios.first { it.id == id }.copy(rol = body.rol).also { red() }
     override suspend fun eliminarUsuario(id: Long) = MensajeDto("ok").also { red(); usuarios.removeAll { it.id == id } }
     override suspend fun listarEventos(): List<EventoDto> { red(); return eventos.toList() }

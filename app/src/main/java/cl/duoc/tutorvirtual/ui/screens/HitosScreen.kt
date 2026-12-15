@@ -40,9 +40,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.layout.size
 import cl.duoc.tutorvirtual.R
 import cl.duoc.tutorvirtual.data.model.EstadoHito
 import cl.duoc.tutorvirtual.data.model.Hito
+import cl.duoc.tutorvirtual.data.model.ResumenConversacion
 import cl.duoc.tutorvirtual.ui.components.ChipEstado
 import cl.duoc.tutorvirtual.ui.components.ProgresoAnimado
 import cl.duoc.tutorvirtual.viewmodel.HitosViewModel
@@ -69,6 +71,7 @@ fun textoPlazo(hito: Hito, hoy: LocalDate): String {
 fun HitosScreen(
     nuevoHito: () -> Unit,
     editarHito: (Long) -> Unit,
+    abrirHito: (Long) -> Unit = editarHito,
     viewModel: HitosViewModel = viewModel(factory = HitosViewModel.Factory)
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -126,6 +129,8 @@ fun HitosScreen(
                     hito = hito,
                     hoy = estado.hoy,
                     puedeModificar = estado.puedeModificar,
+                    conversacion = estado.conversaciones[hito.id],
+                    alAbrir = { abrirHito(hito.id) },
                     alMarcar = { viewModel.marcarEntregado(hito, it) },
                     alEditar = { editarHito(hito.id) },
                     alEliminar = { hitoAEliminar = hito },
@@ -163,6 +168,8 @@ private fun TarjetaHito(
     hito: Hito,
     hoy: LocalDate,
     puedeModificar: Boolean,
+    conversacion: ResumenConversacion?,
+    alAbrir: () -> Unit,
     alMarcar: (Boolean) -> Unit,
     alEditar: () -> Unit,
     alEliminar: () -> Unit,
@@ -179,7 +186,7 @@ private fun TarjetaHito(
     )
 
     Card(
-        onClick = { if (puedeModificar) alEditar() },   // la Visita no abre el formulario
+        onClick = alAbrir,   // abre el detalle con la conversación (la Visita solo la lee)
         modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = elevacion)
     ) {
@@ -211,8 +218,23 @@ private fun TarjetaHito(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                // Contador de comentarios; "Respuesta del profesor" si el último lo escribió un docente
+                conversacion?.let { conv ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_comentario), contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text(
+                            "${conv.cantidad} comentario(s)" + if (conv.ultimoEsDocente) " · respuesta del profesor" else "",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
             if (puedeModificar) {
+                IconButton(onClick = alEditar) {
+                    Icon(painterResource(R.drawable.ic_editar), contentDescription = "Editar ${hito.titulo}")
+                }
                 IconButton(onClick = alEliminar) {
                     Icon(painterResource(R.drawable.ic_eliminar), contentDescription = "Eliminar ${hito.titulo}")
                 }

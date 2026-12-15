@@ -7,6 +7,7 @@ import cl.duoc.tutorvirtual.data.model.Rol
 import cl.duoc.tutorvirtual.data.remote.ErrorApi
 import cl.duoc.tutorvirtual.data.repository.AuthRepositoryRemoto
 import cl.duoc.tutorvirtual.data.repository.CalendarioRepositoryRemoto
+import cl.duoc.tutorvirtual.data.repository.DatosNuevoUsuario
 import cl.duoc.tutorvirtual.data.repository.DatosRegistro
 import cl.duoc.tutorvirtual.data.repository.UsuariosRepositoryRemoto
 import cl.duoc.tutorvirtual.testutil.FakeEventoDao
@@ -125,5 +126,24 @@ class UsuariosRepositoryRemotoTest {
         assertEquals(Rol.ProfesorGuia, repo.cambiarRol(4, Rol.ProfesorGuia).rol)
         repo.eliminar(4)
         assertEquals(1, repo.listar().size)
+    }
+
+    @Test
+    fun `crear usuario envia el rol y omite datos de estudiante si no corresponde`() = runBlocking {
+        val api = FakeTutorApi()
+        val repo = UsuariosRepositoryRemoto(api)
+        val creado = repo.crear(
+            DatosNuevoUsuario(" Carlos Profesor ", "12345678-k", "Carlos@ESUCAR.cl", "Profe2026",
+                Rol.ProfesorGuia, Asignatura.TT1, "Alguien")
+        )
+        assertEquals(Rol.ProfesorGuia, creado.rol)
+        val enviado = api.ultimoCreado!!
+        assertEquals("PROFESOR_GUIA", enviado.rol)
+        assertEquals("Carlos Profesor", enviado.nombre)
+        assertEquals("carlos@esucar.cl", enviado.correo)
+        assertEquals("12345678-K", enviado.rut)
+        assertNull(enviado.asignatura)
+        assertNull(enviado.profesorGuia)
+        assertEquals(3, repo.listar().size)
     }
 }

@@ -17,8 +17,8 @@ import java.time.LocalDate
  *  - eventos: COPIA del calendario del backend, para verlo sin conexión.
  */
 @Database(
-    entities = [HitoEntity::class, EventoEntity::class, TareaEntity::class, AdjuntoEntity::class],
-    version = 3,
+    entities = [HitoEntity::class, EventoEntity::class, TareaEntity::class, AdjuntoEntity::class, ComentarioEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -26,6 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun hitoDao(): HitoDao
     abstract fun eventoDao(): EventoDao
     abstract fun tareaDao(): TareaDao
+    abstract fun comentarioDao(): ComentarioDao
 
     companion object {
         // Guardamos la base creada para no abrirla dos veces
@@ -40,7 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
                     "tutor_virtual.db"           // nombre del archivo dentro del teléfono
                 )
                     .addCallback(DatosIniciales)
-                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                    .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                     .build()
             }
             return instancia!!
@@ -76,6 +77,19 @@ abstract class AppDatabase : RoomDatabase() {
                 "CREATE TABLE IF NOT EXISTS `adjuntos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                     "`tareaId` INTEGER NOT NULL, `nombreArchivo` TEXT NOT NULL, `tipoMime` TEXT NOT NULL, " +
                     "`tipo` TEXT NOT NULL, `tamanoBytes` INTEGER NOT NULL, `ruta` TEXT NOT NULL)"
+            )
+        }
+    }
+
+    /** Versión 3 -> 4: conversación de cada hito (comentarios con archivo opcional). */
+    private object MIGRACION_3_4 : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `comentarios` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`hitoId` INTEGER NOT NULL, `autorNombre` TEXT NOT NULL, `autorCorreo` TEXT NOT NULL, " +
+                    "`autorRol` TEXT NOT NULL, `esDocente` INTEGER NOT NULL, `texto` TEXT NOT NULL, " +
+                    "`fechaEpochMillis` INTEGER NOT NULL, `adjuntoNombre` TEXT, `adjuntoMime` TEXT, " +
+                    "`adjuntoTipo` TEXT, `adjuntoBytes` INTEGER, `adjuntoRuta` TEXT)"
             )
         }
     }

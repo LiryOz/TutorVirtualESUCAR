@@ -36,6 +36,14 @@ import cl.duoc.tutorvirtual.ui.components.ProgresoAnimado
 import cl.duoc.tutorvirtual.ui.components.Punto
 import cl.duoc.tutorvirtual.ui.components.colorDeCategoria
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import cl.duoc.tutorvirtual.ui.components.EntradaEscalonada
+import cl.duoc.tutorvirtual.ui.components.FondoAnimado
 import cl.duoc.tutorvirtual.ui.navigation.Rutas
 import cl.duoc.tutorvirtual.viewmodel.InicioViewModel
 
@@ -59,27 +67,30 @@ fun InicioScreen(
     ) {
         Column(Modifier.widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
+            // Las tarjetas entran una tras otra (EntradaEscalonada)
+            var i = 0
+
             // Saludo (jerarquía visual: lo más importante arriba y más grande)
-            val nombre = estado.perfil.nombre.split(" ").firstOrNull().orEmpty()
-            Text(
-                if (nombre.isBlank()) "¡Bienvenido/a!" else "¡Hola, $nombre!",
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Text(
-                when {
-                    estado.perfil.rol != Rol.Estudiante -> "${estado.perfil.rol.etiqueta}: ${estado.perfil.rol.describirPrivilegios()}"
-                    estado.perfil.asignatura != null -> estado.perfil.asignatura!!.etiqueta
-                    else -> "Tu tutor para Trabajo de Título I, II y III."
-                },
-                style = MaterialTheme.typography.bodyLarge
-            )
+            EntradaEscalonada(i++) {
+                Encabezado(
+                    nombre = estado.perfil.nombre.split(" ").firstOrNull().orEmpty(),
+                    rol = estado.perfil.rol,
+                    subtitulo = when {
+                        estado.perfil.rol != Rol.Estudiante -> estado.perfil.rol.describirPrivilegios()
+                        estado.perfil.asignatura != null -> estado.perfil.asignatura!!.etiqueta
+                        else -> "Tu tutor para Trabajo de Título I, II y III."
+                    }
+                )
+            }
 
             if (!estado.perfil.estaCompleto) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(painterResource(R.drawable.ic_persona), contentDescription = null)
-                        Text("Completa tu perfil para personalizar la app.", Modifier.weight(1f).padding(horizontal = 12.dp))
-                        TextButton(onClick = { irA(Rutas.PERFIL) }) { Text("Ir") }
+                EntradaEscalonada(i++) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(painterResource(R.drawable.ic_persona), contentDescription = null)
+                            Text("Completa tu perfil para personalizar la app.", Modifier.weight(1f).padding(horizontal = 12.dp))
+                            TextButton(onClick = { irA(Rutas.PERFIL) }) { Text("Ir") }
+                        }
                     }
                 }
             }
@@ -104,13 +115,16 @@ fun InicioScreen(
                 }
             }
 
-            ProgresoAnimado(
-                progreso = estado.resumen.progreso,
-                terminados = estado.resumen.terminados,
-                total = estado.resumen.hitos.size
-            )
+            EntradaEscalonada(i++) {
+                ProgresoAnimado(
+                    progreso = estado.resumen.progreso,
+                    terminados = estado.resumen.terminados,
+                    total = estado.resumen.hitos.size
+                )
+            }
 
             estado.resumen.proximoHito?.let { hito ->
+                EntradaEscalonada(i++) {
                 Card(onClick = { abrirHito(hito.id) }, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Próxima entrega", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -122,10 +136,12 @@ fun InicioScreen(
                         Text("Formato: ${hito.formatoRequerido}", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
+                }
             }
 
             // Próximas actividades del calendario académico (caché local de Room)
             if (estado.proximosEventos.isNotEmpty()) {
+                EntradaEscalonada(i++) {
                 Card(onClick = { irA(Rutas.CALENDARIO) }, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Próximo en el calendario", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -140,21 +156,68 @@ fun InicioScreen(
                         }
                     }
                 }
+                }
             }
 
-            Text("Accesos rápidos", style = MaterialTheme.typography.titleMedium)
-            AccesoRapido("Tareas y material de mis asignaturas", R.drawable.ic_tarea) { irA(Rutas.TAREAS) }
-            AccesoRapido("Calendario académico 2026", R.drawable.ic_calendario) { irA(Rutas.CALENDARIO) }
-            AccesoRapido("Guía metodológica paso a paso", R.drawable.ic_guia) { irA(Rutas.GUIA) }
-            AccesoRapido("Buscar una duda frecuente", R.drawable.ic_buscar) { irA(Rutas.FAQ) }
+            EntradaEscalonada(i++) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Accesos rápidos", style = MaterialTheme.typography.titleMedium)
+                    AccesoRapido("Tareas y material", "De mis asignaturas", R.drawable.ic_tarea) { irA(Rutas.TAREAS) }
+                    AccesoRapido("Calendario académico 2026", "Actividades y feriados", R.drawable.ic_calendario) { irA(Rutas.CALENDARIO) }
+                    AccesoRapido("Guía metodológica", "Paso a paso de tu tesis", R.drawable.ic_guia) { irA(Rutas.GUIA) }
+                    AccesoRapido("Preguntarle al Sargento", "Tu perro guía resuelve tus dudas", R.drawable.ic_ayuda) { irA(Rutas.FAQ) }
+                    AccesoRapido("Banco de preguntas", "Buscar una duda frecuente", R.drawable.ic_buscar) { irA(Rutas.FAQ_LISTA) }
+                }
+            }
         }
     }
 }
 
+/** Encabezado con el fondo verde animado institucional, insignia del rol y saludo. */
 @Composable
-private fun AccesoRapido(texto: String, icono: Int, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Icon(painterResource(icono), contentDescription = null)
-        Text(texto, Modifier.weight(1f).padding(start = 12.dp))
+private fun Encabezado(nombre: String, rol: Rol, subtitulo: String) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
+        FondoAnimado(Modifier.matchParentSize())
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(color = Color.White.copy(alpha = 0.2f), shape = RoundedCornerShape(50)) {
+                Text(
+                    rol.etiqueta, color = Color.White, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+            Text(
+                if (nombre.isBlank()) "¡Bienvenido/a!" else "¡Hola, $nombre!",
+                style = MaterialTheme.typography.headlineMedium,
+                color = Color.White
+            )
+            Text(subtitulo, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.92f))
+        }
+    }
+}
+
+/** Tarjeta de acceso rápido: ícono en un cuadro de color, título, detalle y flecha. */
+@Composable
+private fun AccesoRapido(titulo: String, detalle: String, icono: Int, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+            }
+            Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(titulo, style = MaterialTheme.typography.titleMedium)
+                Text(detalle, style = MaterialTheme.typography.bodyMedium)
+            }
+            Icon(
+                painterResource(R.drawable.ic_volver), contentDescription = null,
+                modifier = Modifier.size(20.dp).rotate(180f)   // "volver" girado = flecha hacia adelante
+            )
+        }
     }
 }

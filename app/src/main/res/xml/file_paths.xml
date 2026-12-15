@@ -4,4 +4,7 @@
     <files-path name="fotos" path="fotos/" />
     <!-- Material descargado (PDF/Word/imagen): se comparte SOLO LECTURA con el visor externo -->
     <files-path name="adjuntos" path="adjuntos/" />
+    <files-path name="material" path="material/" />
+    <!-- Archivos adjuntos en la conversación de los hitos -->
+    <files-path name="comentarios" path="comentarios/" />
 </paths>

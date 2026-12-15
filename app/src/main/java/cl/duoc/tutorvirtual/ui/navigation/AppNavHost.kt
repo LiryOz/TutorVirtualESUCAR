@@ -24,10 +24,12 @@ import cl.duoc.tutorvirtual.ui.screens.VisorDocumentoScreen
 import java.time.LocalDate
 import cl.duoc.tutorvirtual.ui.screens.GuiaDetalleScreen
 import cl.duoc.tutorvirtual.ui.screens.GuiaScreen
+import cl.duoc.tutorvirtual.ui.screens.HitoDetalleScreen
 import cl.duoc.tutorvirtual.ui.screens.HitoFormScreen
 import cl.duoc.tutorvirtual.ui.screens.HitosScreen
 import cl.duoc.tutorvirtual.ui.screens.InicioScreen
 import cl.duoc.tutorvirtual.ui.screens.PerfilScreen
+import cl.duoc.tutorvirtual.ui.screens.SargentoScreen
 
 /**
  * NavHost = el "escenario" donde se muestra la pantalla actual (2.2.3).
@@ -48,7 +50,7 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
         composable(Rutas.INICIO) {
             InicioScreen(
                 irA = { ruta -> navController.navegarPrincipal(ruta) },
-                abrirHito = { id -> navController.navigate(Rutas.hitoForm(id)) }
+                abrirHito = { id -> navController.navigate(Rutas.hitoDetalle(id)) }
             )
         }
         composable(Rutas.GUIA) {
@@ -68,11 +70,24 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
                 }
             )
         }
-        composable(Rutas.FAQ) { FaqScreen() }
+        // Pestaña "Sargento": chat con preguntas y respuestas del banco de dudas
+        composable(Rutas.FAQ) {
+            SargentoScreen(verBancoPreguntas = { navController.navigate(Rutas.FAQ_LISTA) })
+        }
+        composable(Rutas.FAQ_LISTA) { FaqScreen() }
         composable(Rutas.HITOS) {
             HitosScreen(
                 nuevoHito = { navController.navigate(Rutas.hitoForm()) },
-                editarHito = { id -> navController.navigate(Rutas.hitoForm(id)) }
+                editarHito = { id -> navController.navigate(Rutas.hitoForm(id)) },
+                abrirHito = { id -> navController.navigate(Rutas.hitoDetalle(id)) }
+            )
+        }
+        // Detalle del hito + conversación (comentarios con archivos)
+        composable(Rutas.HITO_DETALLE, arguments = listOf(navArgument("hitoId") { type = NavType.LongType })) { e ->
+            HitoDetalleScreen(
+                hitoId = e.arguments?.getLong("hitoId") ?: 0L,
+                editarHito = { id -> navController.navigate(Rutas.hitoForm(id)) },
+                verDocumento = { ruta, tipo, mime -> navController.navigate(Rutas.visor(ruta, tipo, mime)) }
             )
         }
         composable(

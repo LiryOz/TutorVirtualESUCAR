@@ -208,4 +208,67 @@ class UsuariosViewModelTest {
         vm.eliminar(u)
         assertTrue(vm.estado.value.usuarios.isEmpty())
     }
+    @Test
+    fun `el admin crea un profesor sin pedir asignatura`() {
+        val repo = FakeUsuariosRepository()
+        val vm = UsuariosViewModel(repo)
+        vm.abrirNuevo()
+        assertNotNull(vm.estado.value.nuevo)
+        vm.onRolChange(Rol.ProfesorGuia)
+        vm.onNombreChange("Carlos Profesor")
+        vm.onRutChange("12345678-5")
+        vm.onCorreoChange("carlos@esucar.cl")
+        vm.onPasswordChange("Profe2026")
+        assertFalse(vm.estado.value.nuevo!!.pideDatosEstudiante)
+        vm.crearUsuario()
+        assertNull(vm.estado.value.nuevo)                        // se cierra el formulario
+        assertEquals(1, repo.creados)
+        assertEquals(Rol.ProfesorGuia, vm.estado.value.usuarios.last().rol)
+        assertNotNull(vm.estado.value.mensaje)
+    }
+
+    @Test
+    fun `crear estudiante exige asignatura y profesor guia`() {
+        val repo = FakeUsuariosRepository()
+        val vm = UsuariosViewModel(repo)
+        vm.abrirNuevo()
+        vm.onNombreChange("Pedro Alumno")
+        vm.onRutChange("12345678-5")
+        vm.onCorreoChange("pedro@esucar.cl")
+        vm.onPasswordChange("Alumno2026")
+        vm.crearUsuario()
+        val f = vm.estado.value.nuevo!!
+        assertNotNull(f.errores.asignatura)
+        assertNotNull(f.errores.profesorGuia)
+        assertEquals(0, repo.creados)
+
+        // Al pasar a Visita esos errores dejan de aplicar
+        vm.onRolChange(Rol.Visita)
+        assertNull(vm.estado.value.nuevo!!.errores.asignatura)
+        vm.onRolChange(Rol.Estudiante)
+        vm.onAsignaturaChange(Asignatura.TT2)
+        vm.onProfesorGuiaChange("Carlos Profesor")
+        vm.crearUsuario()
+        assertEquals(1, repo.creados)
+    }
+
+    @Test
+    fun `si el servidor falla el formulario sigue abierto`() {
+        val repo = FakeUsuariosRepository()
+        val vm = UsuariosViewModel(repo)
+        vm.abrirNuevo()
+        vm.onRolChange(Rol.Visita)
+        vm.onNombreChange("Visita Demo")
+        vm.onRutChange("12345678-5")
+        vm.onCorreoChange("demo@esucar.cl")
+        vm.onPasswordChange("Visita2026")
+        repo.falla = sinConexion
+        vm.crearUsuario()
+        val f = vm.estado.value.nuevo
+        assertNotNull(f)
+        assertFalse(f!!.guardando)
+        assertNotNull(vm.estado.value.mensaje)
+        vm.cerrarNuevo()
+        assertNull(vm.estado.value.nuevo)
+    }
 }

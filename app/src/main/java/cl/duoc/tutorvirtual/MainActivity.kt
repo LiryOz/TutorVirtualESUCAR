@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.tutorvirtual.data.model.Ajustes
+import cl.duoc.tutorvirtual.data.model.Perfil
 import cl.duoc.tutorvirtual.ui.TutorVirtualApp
 import cl.duoc.tutorvirtual.ui.components.PedirPermisoRedLocal
 import cl.duoc.tutorvirtual.ui.screens.auth.AuthNavHost
@@ -58,7 +59,8 @@ class MainActivity : ComponentActivity() {
                         EstadoSesion.SinSesion::class -> AuthNavHost()
                         EstadoSesion.ConSesion::class -> TutorVirtualApp(
                             anchoVentana = tamanoVentana.widthSizeClass,
-                            miCorreo = (sesion as? EstadoSesion.ConSesion)?.perfil?.correo.orEmpty()
+                            perfil = (sesion as? EstadoSesion.ConSesion)?.perfil ?: Perfil(),
+                            cerrarSesion = sesionVm::cerrarSesion
                         )
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     }

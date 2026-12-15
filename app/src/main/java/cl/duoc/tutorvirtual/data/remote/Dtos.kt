@@ -68,6 +68,17 @@ data class ActualizarPerfilRequest(
 data class CambiarPasswordRequest(val passwordActual: String, val nuevaPassword: String)
 data class CambiarRolRequest(val rol: String)
 
+/** El ADMIN crea una cuenta eligiendo el rol (POST api/v1/usuarios). */
+data class CrearUsuarioRequest(
+    val nombre: String,
+    val rut: String,
+    val correo: String,
+    val password: String,
+    val rol: String,
+    val asignatura: String?,
+    val profesorGuia: String?
+)
+
 // ---------- Calendario ----------
 data class EventoDto(
     val id: Long,

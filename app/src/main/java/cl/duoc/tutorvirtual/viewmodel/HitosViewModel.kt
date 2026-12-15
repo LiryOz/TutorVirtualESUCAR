@@ -10,6 +10,7 @@ import cl.duoc.tutorvirtual.data.model.EstadoHito
 import cl.duoc.tutorvirtual.data.model.Hito
 import cl.duoc.tutorvirtual.data.repository.HitoRepository
 import cl.duoc.tutorvirtual.data.model.Perfil
+import cl.duoc.tutorvirtual.data.model.ResumenConversacion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -24,7 +25,8 @@ data class HitosUiState(
     val cargando: Boolean = true,
     val hitos: List<Hito> = emptyList(),
     val hoy: LocalDate = LocalDate.now(),
-    val puedeModificar: Boolean = true      // false para el rol Visita
+    val puedeModificar: Boolean = true,     // false para el rol Visita
+    val conversaciones: Map<Long, ResumenConversacion> = emptyMap()   // hitoId -> comentarios
 ) {
     val terminados: Int get() = hitos.count { it.estado.estaTerminado }
 
@@ -41,12 +43,13 @@ data class HitosUiState(
  */
 class HitosViewModel(
     private val repositorio: HitoRepository,
-    perfil: Flow<Perfil> = flowOf(Perfil())
+    perfil: Flow<Perfil> = flowOf(Perfil()),
+    conversaciones: Flow<Map<Long, ResumenConversacion>> = flowOf(emptyMap())
 ) : ViewModel() {
 
     val estado: StateFlow<HitosUiState> =
-        combine(repositorio.observarHitos(), perfil) { hitos, p ->
-            HitosUiState(cargando = false, hitos = hitos, hoy = LocalDate.now(), puedeModificar = p.rol.puedeModificarDatos)
+        combine(repositorio.observarHitos(), perfil, conversaciones) { hitos, p, conv ->
+            HitosUiState(cargando = false, hitos = hitos, hoy = LocalDate.now(), puedeModificar = p.rol.puedeModificarDatos, conversaciones = conv)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HitosUiState())
 
     private var ultimoEliminado: Hito? = null
@@ -82,7 +85,11 @@ class HitosViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TutorApp
-                HitosViewModel(app.contenedor.hitoRepository, app.contenedor.preferencias.perfil)
+                HitosViewModel(
+                    app.contenedor.hitoRepository,
+                    app.contenedor.preferencias.perfil,
+                    app.contenedor.comentarioRepository.observarResumen()
+                )
             }
         }
     }

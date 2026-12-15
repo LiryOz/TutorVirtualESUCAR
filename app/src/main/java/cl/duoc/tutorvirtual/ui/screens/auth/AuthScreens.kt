@@ -2,6 +2,16 @@ package cl.duoc.tutorvirtual.ui.screens.auth
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import cl.duoc.tutorvirtual.ui.components.FondoAnimado
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,6 +43,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -44,7 +56,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,11 +73,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import cl.duoc.tutorvirtual.BuildConfig
 import cl.duoc.tutorvirtual.R
 import cl.duoc.tutorvirtual.data.model.Asignatura
 import cl.duoc.tutorvirtual.ui.components.BarraFortaleza
 import cl.duoc.tutorvirtual.ui.components.CampoPassword
 import cl.duoc.tutorvirtual.ui.components.CampoValidado
+import cl.duoc.tutorvirtual.ui.components.LogoAnimado
 import cl.duoc.tutorvirtual.ui.components.MensajeError
 import cl.duoc.tutorvirtual.ui.theme.VerdeInstitucional
 import cl.duoc.tutorvirtual.viewmodel.LoginViewModel
@@ -104,49 +120,115 @@ fun AuthNavHost() {
     }
 }
 
-/** Contenedor común: centrado, con scroll y ancho máximo para tablets. */
+/**
+ * Contenedor común de las pantallas sin sesión:
+ *  - Fondo verde con degradado y burbujas que flotan (FondoAnimado).
+ *  - Encabezado blanco con el logo que "respira"; aparece creciendo.
+ *  - Tarjeta blanca con el formulario que entra deslizándose desde abajo.
+ *  - [errorParaSacudir]: cada vez que llega un error nuevo, la tarjeta se sacude.
+ */
 @Composable
 private fun PantallaAuth(
     snackbar: SnackbarHostState,
+    titulo: String,
+    subtitulo: String,
+    errorParaSacudir: String? = null,
+    pie: String? = null,
     contenido: @Composable () -> Unit
 ) {
-    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                contenido()
+    val aparecer = remember { MutableTransitionState(false).apply { targetState = true } }
+
+    // "Sacudida" horizontal de la tarjeta cuando algo sale mal (ej. contraseña incorrecta)
+    val sacudida = remember { Animatable(0f) }
+    LaunchedEffect(errorParaSacudir) {
+        if (errorParaSacudir != null) {
+            for (x in listOf(-14f, 14f, -10f, 10f, -5f, 5f, 0f)) sacudida.animateTo(x, tween(45))
+        }
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = Color.Transparent) { padding ->
+        Box(Modifier.fillMaxSize()) {
+            FondoAnimado()
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                // ---------- Encabezado ----------
+                AnimatedVisibility(
+                    visibleState = aparecer,
+                    enter = fadeIn(tween(600)) + scaleIn(tween(600, easing = FastOutSlowInEasing), initialScale = 0.7f)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        LogoAnimado(tamano = 116.dp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(titulo, style = MaterialTheme.typography.headlineMedium, color = Color.White,
+                            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(subtitulo, style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center)
+                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+
+                // ---------- Tarjeta del formulario ----------
+                AnimatedVisibility(
+                    visibleState = aparecer,
+                    enter = fadeIn(tween(600, delayMillis = 200)) +
+                        slideInVertically(tween(700, delayMillis = 200, easing = FastOutSlowInEasing)) { it / 2 }
+                ) {
+                    Card(
+                        shape = RoundedCornerShape(28.dp),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        modifier = Modifier
+                            .widthIn(max = 480.dp)
+                            .fillMaxWidth()
+                            .graphicsLayer { translationX = sacudida.value.dp.toPx() }
+                    ) {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            contenido()
+                        }
+                    }
+                }
+
+                pie?.let {
+                    Spacer(Modifier.height(20.dp))
+                    Text(it, style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center)
+                }
             }
         }
     }
 }
 
+/** Título dentro de la tarjeta blanca. */
 @Composable
-private fun Encabezado(titulo: String, subtitulo: String) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(
-            painterResource(R.mipmap.ic_launcher_foreground),
-            contentDescription = "Logo Tutor Virtual ESUCAR",
-            modifier = Modifier.size(110.dp).clip(CircleShape).background(VerdeInstitucional)
-        )
-        Text(titulo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(subtitulo, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 12.dp))
-    }
+private fun TituloTarjeta(texto: String, detalle: String? = null) {
+    Text(texto, style = MaterialTheme.typography.titleLarge)
+    detalle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
 }
 
 @Composable
 private fun BotonPrincipal(texto: String, cargando: Boolean, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = !cargando, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-        AnimatedContent(cargando, label = "boton_$texto") { c ->
+    Button(
+        onClick = onClick,
+        enabled = !cargando,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(54.dp)
+    ) {
+        AnimatedContent(
+            cargando,
+            transitionSpec = { fadeIn(tween(200)) + scaleIn(initialScale = 0.8f) togetherWith fadeOut(tween(150)) },
+            label = "boton_$texto"
+        ) { c ->
             if (c) CircularProgressIndicator(Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 3.dp)
-            else Text(texto)
+            else Text(texto, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -167,8 +249,14 @@ fun LoginScreen(
         estado.error?.let { snackbar.showSnackbar(it); viewModel.errorMostrado() }
     }
 
-    PantallaAuth(snackbar) {
-        Encabezado("Tutor Virtual ESUCAR", "Inicia sesión para ver tus tareas, el calendario y tus hitos")
+    PantallaAuth(
+        snackbar,
+        titulo = "Tutor Virtual ESUCAR",
+        subtitulo = "Tu guía para el Trabajo de Título",
+        errorParaSacudir = estado.error,
+        pie = "Escuela de Suboficiales de Carabineros de Chile"
+    ) {
+        TituloTarjeta("Iniciar sesión", "Revisa tus tareas, el calendario y tus hitos")
         CampoValidado(
             valor = estado.correo, alCambiar = viewModel::onCorreoChange,
             etiqueta = "Correo", error = estado.errorCorreo, icono = R.drawable.ic_correo,
@@ -188,6 +276,14 @@ fun LoginScreen(
         // Dirección del backend (IP del notebook en la misma red WiFi)
         TextButton(onClick = viewModel::abrirServidor, modifier = Modifier.fillMaxWidth()) {
             Text("Servidor: ${estado.servidor}  ·  Cambiar", style = MaterialTheme.typography.bodySmall)
+        }
+
+        // Solo en compilaciones de depuración: rellena el login con un usuario de prueba
+        if (BuildConfig.DEBUG) {
+            SelectorUsuarioPrueba { cuenta ->
+                viewModel.onCorreoChange(cuenta.correo)
+                viewModel.onPasswordChange(cuenta.password)
+            }
         }
     }
 
@@ -221,6 +317,45 @@ fun LoginScreen(
     }
 }
 
+/** Usuarios de prueba que crea el backend al iniciar (ver README). */
+private data class CuentaPrueba(val rol: String, val correo: String, val password: String)
+
+private val cuentasPrueba = listOf(
+    CuentaPrueba("Administrador", "admin@esucar.cl", "Admin2026"),
+    CuentaPrueba("Profesor guía", "profesor@esucar.cl", "Profe2026"),
+    CuentaPrueba("Estudiante (TT1)", "estudiante@esucar.cl", "Alumno2026"),
+    CuentaPrueba("Visita (demo)", "visita@esucar.cl", "Visita2026")
+)
+
+/** Botón discreto que despliega los usuarios de prueba y rellena el formulario con el elegido. */
+@Composable
+private fun SelectorUsuarioPrueba(alElegir: (CuentaPrueba) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        TextButton(onClick = { abierto = true }) {
+            Text(
+                "Usuario de prueba",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            cuentasPrueba.forEach { cuenta ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(cuenta.rol)
+                            Text(cuenta.correo, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    onClick = { abierto = false; alElegir(cuenta) }
+                )
+            }
+        }
+    }
+}
+
 // =====================================================================================
 // REGISTRO
 // =====================================================================================
@@ -236,8 +371,13 @@ fun RegistroScreen(
         estado.error?.let { snackbar.showSnackbar(it); viewModel.errorMostrado() }
     }
 
-    PantallaAuth(snackbar) {
-        Encabezado("Crear cuenta", "Registro de estudiantes. Los docentes reciben su rol desde la Jefatura de Estudios.")
+    PantallaAuth(
+        snackbar,
+        titulo = "Crear cuenta",
+        subtitulo = "Registro de estudiantes",
+        errorParaSacudir = estado.error
+    ) {
+        TituloTarjeta("Tus datos", "Los docentes reciben su rol desde la Jefatura de Estudios.")
         CampoValidado(estado.nombre, viewModel::onNombreChange, "Nombre completo *", estado.errores.nombre,
             icono = R.drawable.ic_persona, maxCaracteres = 60)
         CampoValidado(estado.rut, viewModel::onRutChange, "RUT *", estado.errores.rut,
@@ -288,8 +428,13 @@ fun RecuperarScreen(
         estado.error?.let { snackbar.showSnackbar(it); viewModel.errorMostrado() }
     }
 
-    PantallaAuth(snackbar) {
-        Encabezado("Recuperar contraseña", "Te enviaremos un código de 6 dígitos para crear una nueva contraseña")
+    PantallaAuth(
+        snackbar,
+        titulo = "Recuperar contraseña",
+        subtitulo = "Te enviaremos un código de 6 dígitos",
+        errorParaSacudir = estado.error
+    ) {
+        TituloTarjeta("Nueva contraseña", "Sigue los pasos para crear una nueva contraseña")
 
         // AnimatedContent: cada paso entra deslizándose
         AnimatedContent(

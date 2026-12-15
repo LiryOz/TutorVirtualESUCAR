@@ -10,6 +10,7 @@ import cl.duoc.tutorvirtual.data.repository.AuthRepository
 import cl.duoc.tutorvirtual.data.repository.AuthRepositoryRemoto
 import cl.duoc.tutorvirtual.data.repository.CalendarioRepository
 import cl.duoc.tutorvirtual.data.repository.CalendarioRepositoryRemoto
+import cl.duoc.tutorvirtual.data.repository.ComentarioRepository
 import cl.duoc.tutorvirtual.data.repository.HitoRepository
 import cl.duoc.tutorvirtual.data.repository.PreferenciasRepository
 import cl.duoc.tutorvirtual.data.repository.TareaRepository
@@ -76,6 +77,11 @@ class ContenedorApp(context: Context) {
 
     // ---------- Solo en el celular ----------
     val hitoRepository: HitoRepository by lazy { HitoRepository(baseDatos.hitoDao()) }
+
+    /** Conversación de cada hito; los archivos van a la carpeta privada filesDir/comentarios. */
+    val comentarioRepository: ComentarioRepository by lazy {
+        ComentarioRepository(baseDatos.comentarioDao(), File(context.filesDir, "comentarios"))
+    }
 
     val tareaRepository: TareaRepository by lazy {
         TareaRepositoryLocal(

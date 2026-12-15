@@ -16,6 +16,7 @@ import cl.duoc.tutorvirtual.data.repository.CalendarioRepository
 import cl.duoc.tutorvirtual.data.repository.DatosRegistro
 import cl.duoc.tutorvirtual.data.repository.ResultadoRecuperacion
 import cl.duoc.tutorvirtual.data.repository.TareaRepository
+import cl.duoc.tutorvirtual.data.repository.DatosNuevoUsuario
 import cl.duoc.tutorvirtual.data.repository.UsuariosRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -141,6 +142,12 @@ class FakeUsuariosRepository : UsuariosRepository {
     )
     var falla: Throwable? = null
     override suspend fun listar(): List<UsuarioResumen> { falla?.let { throw it }; return usuarios.toList() }
+    var creados = 0
+    override suspend fun crear(datos: DatosNuevoUsuario): UsuarioResumen {
+        falla?.let { throw it }
+        creados++
+        return UsuarioResumen(100L + creados, datos.nombre, datos.correo, datos.rol).also { usuarios += it }
+    }
     override suspend fun cambiarRol(id: Long, rol: Rol): UsuarioResumen {
         falla?.let { throw it }
         val i = usuarios.indexOfFirst { it.id == id }
