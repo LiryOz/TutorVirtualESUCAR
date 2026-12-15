@@ -13,7 +13,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import cl.duoc.tutorvirtual.ui.components.FondoAnimado
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -46,6 +48,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -55,6 +58,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -267,6 +272,7 @@ fun LoginScreen(
             etiqueta = "Contraseña", error = estado.errorPassword
         )
         BotonPrincipal("Iniciar sesión", estado.cargando, viewModel::iniciarSesion)
+        EsperandoServidor(estado.cargando)
         TextButton(onClick = irARecuperar, modifier = Modifier.fillMaxWidth()) { Text("¿Olvidaste tu contraseña?") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Text("¿No tienes cuenta?")
@@ -314,6 +320,41 @@ fun LoginScreen(
             },
             dismissButton = { TextButton(onClick = viewModel::cerrarServidor) { Text("Cerrar") } }
         )
+    }
+}
+
+/**
+ * Aviso mientras se espera la respuesta del backend al iniciar sesión.
+ * El backend en Render (plan gratuito) se duerme tras 15 min sin uso y tarda cerca de un minuto en despertar:
+ * a los 5 segundos se explica la espera para que el usuario no piense que la app se colgó.
+ */
+@Composable
+private fun EsperandoServidor(esperando: Boolean) {
+    var segundos by remember { mutableIntStateOf(0) }
+    LaunchedEffect(esperando) {
+        segundos = 0
+        while (esperando) {
+            delay(1_000)
+            segundos++
+        }
+    }
+    AnimatedVisibility(esperando, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Esperando respuesta del servidor…", style = MaterialTheme.typography.titleSmall)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+                AnimatedVisibility(segundos >= 5) {
+                    Text(
+                        "El servidor se está activando, puede tardar hasta un minuto la primera vez. " +
+                            "No cierres la app (${segundos} s).",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
     }
 }
 

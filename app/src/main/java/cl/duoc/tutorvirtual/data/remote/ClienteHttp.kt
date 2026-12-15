@@ -58,8 +58,10 @@ object ClienteHttp {
             .addInterceptor(interceptor)
             // En Logcat (filtro "okhttp") se ven las peticiones: útil para mostrar que la app llama al backend
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            // Render (plan gratuito) "duerme" el backend tras 15 min sin uso y tarda ~1 min en despertar:
+            // se espera hasta 75 s la respuesta para que la primera petición no falle.
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(75, TimeUnit.SECONDS)
             .build()
         return Retrofit.Builder()
             .baseUrl(SERVIDOR_POR_DEFECTO)        // se reemplaza en cada petición por el interceptor

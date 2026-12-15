@@ -6,6 +6,13 @@ notebook; el celular llega a él por la **misma red WiFi**.
 
 Proyecto de la **Evaluación Final Transversal (EFT)** de DSY1105 – Desarrollo de Aplicaciones Móviles (Duoc UC).
 
+> **Rama `production-render` (prueba):** esta versión de la app se conecta al backend publicado en Render
+> (`https://tutorvirtual-backend.onrender.com`), así que funciona desde cualquier red, sin el notebook.
+> El plan gratuito de Render duerme el backend tras 15 minutos sin uso: el primer inicio de sesión puede tardar
+> cerca de un minuto (la app muestra "Esperando respuesta del servidor…").
+>
+> **Descargar el APK:** https://github.com/LiryOz/TutorVirtualESUCAR/raw/production-render/apk/TutorVirtualESUCAR-release.apk
+
 ## Equipo
 
 | Integrante | GitHub |
