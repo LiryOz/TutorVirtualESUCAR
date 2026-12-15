@@ -208,7 +208,6 @@ app/src/main/java/cl/duoc/tutorvirtual/
 - El contenido de la guía, las preguntas frecuentes y las pautas es de ejemplo; debe reemplazarse por el material
   autorizado de ESUCAR (`GuiaRepository.kt` y `FaqRepository.kt`).
 - Los hitos y sus comentarios se guardan en el teléfono (Room): la conversación se ve en el mismo dispositivo.
-- Más detalles en `GUIA_DEL_PROYECTO.md`, `PLAN.md` y `DEFENSA.md`.
 
 ## Archivos generados con IA
 
