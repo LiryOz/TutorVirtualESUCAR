@@ -20,3 +20,10 @@ local.properties
 # Archivos personales del IDE
 /.idea/deploymentTargetSelector.xml
 /.idea/TutorVirtualESUCAR.iml
+
+# Documentos de apoyo y material de evaluación: solo locales, no se suben al repositorio
+/DEFENSA.md
+/GUIA_DEL_PROYECTO.md
+/GUIA_PRINCIPIANTE.md
+/PLAN.md
+/eva/
