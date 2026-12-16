@@ -30,7 +30,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import cl.duoc.tutorvirtual.R
 
-/** Campo de contraseña con botón para mostrar/ocultar y mensaje de error bajo el campo. */
+/** Campo de contraseña con boton para mostrar/ocultar y mensaje de error bajo el campo. */
 @Composable
 fun CampoPassword(
     valor: String,
@@ -67,7 +67,7 @@ fun CampoPassword(
     )
 }
 
-/** Barra animada que muestra qué tan segura es la contraseña (0 a 3). */
+/** Barra animada que muestra que tan segura es la contraseña (0 a 3). */
 @Composable
 fun BarraFortaleza(nivel: Int, modifier: Modifier = Modifier) {
     val progreso by animateFloatAsState(nivel / 3f, label = "fortaleza")

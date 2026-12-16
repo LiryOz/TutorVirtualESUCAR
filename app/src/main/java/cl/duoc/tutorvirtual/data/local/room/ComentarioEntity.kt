@@ -15,9 +15,9 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Tabla "comentarios" (2.5.1 Room): la conversación de cada hito.
+ * Tabla "comentarios" (2.5.1 Room): la conversacion de cada hito.
  * El archivo adjunto (si hay) se guarda en la carpeta privada filesDir/comentarios
- * y aquí solo queda su nombre, tipo, tamaño y ruta.
+ * y aqui solo queda su nombre, tipo, tamaño y ruta.
  */
 @Entity(tableName = "comentarios")
 data class ComentarioEntity(
@@ -36,33 +36,39 @@ data class ComentarioEntity(
     val adjuntoRuta: String? = null
 )
 
-/** Fila resumida por hito: cuántos comentarios tiene y si el último lo escribió un docente. */
+/** Fila resumida por hito: cuantos comentarios tiene y si el ultimo lo escribio un docente. */
 data class ResumenComentariosFila(val hitoId: Long, val cantidad: Int, val ultimoEsDocente: Boolean)
 
+// Consultas de la tabla comentarios
 @Dao
 interface ComentarioDao {
 
+    // Comentarios de un hito, del mas antiguo al mas nuevo
     @Query("SELECT * FROM comentarios WHERE hitoId = :hitoId ORDER BY fechaEpochMillis ASC, id ASC")
     fun observarDe(hitoId: Long): Flow<List<ComentarioEntity>>
 
-    /** Para cada hito: cantidad de comentarios y quién escribió el último. */
+    /** Para cada hito: cantidad de comentarios y quien escribio el ultimo. */
     @Query(
         "SELECT c.hitoId AS hitoId, COUNT(*) AS cantidad, " +
             "(SELECT u.esDocente FROM comentarios u WHERE u.hitoId = c.hitoId " +
             " ORDER BY u.fechaEpochMillis DESC, u.id DESC LIMIT 1) AS ultimoEsDocente " +
             "FROM comentarios c GROUP BY c.hitoId"
     )
+    // Cuantos comentarios tiene cada hito y si el ultimo es de un docente
     fun observarResumen(): Flow<List<ResumenComentariosFila>>
 
+    // Guarda un comentario nuevo
     @Insert
     suspend fun insertar(comentario: ComentarioEntity): Long
 
+    // Borra un comentario
     @Delete
     suspend fun eliminar(comentario: ComentarioEntity)
 }
 
 private val zona: ZoneId get() = ZoneId.systemDefault()
 
+// Fila de Room -> modelo de la app
 fun ComentarioEntity.aModelo() = Comentario(
     id = id,
     hitoId = hitoId,
@@ -82,6 +88,7 @@ fun ComentarioEntity.aModelo() = Comentario(
     )
 )
 
+// Modelo de la app -> fila de Room
 fun Comentario.aEntidad() = ComentarioEntity(
     id = id,
     hitoId = hitoId,

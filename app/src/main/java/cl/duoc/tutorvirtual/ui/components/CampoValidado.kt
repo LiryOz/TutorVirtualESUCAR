@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.tutorvirtual.R
 
 /**
- * Campo de texto con retroalimentación visual por campo (rúbrica IE 2.1.2):
- *  - Ícono a la izquierda que indica qué se pide.
- *  - Con error: borde rojo, ícono de error y mensaje debajo.
- *  - Correcto y con texto: ícono verde de "ok".
+ * Campo de texto con retroalimentacion visual por campo (rubrica IE 2.1.2):
+ *  - Icono a la izquierda que indica que se pide.
+ *  - Con error: borde rojo, icono de error y mensaje debajo.
+ *  - Correcto y con texto: icono verde de "ok".
  * El campo NO valida nada: solo muestra el [error] que le entrega el ViewModel.
  */
 @Composable

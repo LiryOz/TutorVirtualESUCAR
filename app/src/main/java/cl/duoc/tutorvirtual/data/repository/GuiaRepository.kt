@@ -4,14 +4,16 @@ import cl.duoc.tutorvirtual.data.model.CriterioPauta
 import cl.duoc.tutorvirtual.data.model.EtapaMetodologica
 
 /**
- * Fuente de datos de la guía metodológica.
- * El contenido viene incluido en la app, por eso se puede leer SIN conexión (caso 3.3).
- * Contenido didáctico de ejemplo: reemplazar por el material autorizado de ESUCAR.
+ * Fuente de datos de la guia metodologica.
+ * El contenido viene incluido en la app, por eso se puede leer SIN conexion (caso 3.3).
+ * Contenido didactico de ejemplo: reemplazar por el material autorizado de ESUCAR.
  */
 object GuiaRepository {
 
+    // Todas las etapas de la guia
     fun obtenerEtapas(): List<EtapaMetodologica> = etapas
 
+    // Una etapa por su numero
     fun obtenerEtapa(id: Int): EtapaMetodologica? = etapas.firstOrNull { it.id == id }
 
     private val etapas = listOf(

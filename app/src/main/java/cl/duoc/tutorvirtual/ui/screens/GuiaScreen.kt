@@ -40,7 +40,7 @@ import cl.duoc.tutorvirtual.data.model.EtapaMetodologica
 import cl.duoc.tutorvirtual.ui.components.TarjetaExpandible
 import cl.duoc.tutorvirtual.viewmodel.GuiaViewModel
 
-/** Lista de etapas de la guía (paso a paso). */
+/** Lista de etapas de la guia (paso a paso). */
 @Composable
 fun GuiaScreen(
     abrirEtapa: (Int) -> Unit,
@@ -68,6 +68,7 @@ fun GuiaScreen(
     }
 }
 
+// Tarjeta de una etapa de la guia
 @Composable
 private fun TarjetaEtapa(etapa: EtapaMetodologica, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth().widthIn(max = 700.dp)) {
@@ -90,6 +91,7 @@ private fun TarjetaEtapa(etapa: EtapaMetodologica, onClick: () -> Unit) {
     }
 }
 
+// Circulo con el numero de la etapa
 @Composable
 private fun NumeroEtapa(numero: Int) {
     Box(
@@ -112,7 +114,7 @@ fun GuiaDetalleScreen(
     viewModel: GuiaViewModel = viewModel()
 ) {
     val etapa = viewModel.etapa(etapaId) ?: return
-    // rememberSaveable: la pauta sigue abierta aunque se gire el teléfono (2.4.1)
+    // rememberSaveable: la pauta sigue abierta aunque se gire el telefono (2.4.1)
     var pautaAbierta by rememberSaveable(etapaId) { mutableStateOf(false) }
 
     Column(
@@ -165,7 +167,7 @@ fun GuiaDetalleScreen(
                 }
             }
 
-            // Navegación entre etapas (flujo paso a paso)
+            // Navegacion entre etapas (flujo paso a paso)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween

@@ -66,8 +66,8 @@ import cl.duoc.tutorvirtual.ui.components.SelectorFoto
 import cl.duoc.tutorvirtual.viewmodel.PerfilViewModel
 
 /**
- * Modificación de perfil (se guarda en Spring Boot), cambio de contraseña,
- * foto y ajustes locales, y cierre de sesión.
+ * Modificacion de perfil (se guarda en Spring Boot), cambio de contraseña,
+ * foto y ajustes locales, y cierre de sesion.
  */
 @Composable
 fun PerfilScreen(
@@ -84,6 +84,7 @@ fun PerfilScreen(
         viewModel.cambiarRecordatorios(concedido)
         if (!concedido) viewModel.avisar("Sin permiso de notificaciones no podemos recordarte los plazos")
     }
+    // Al activar los recordatorios se pide el permiso de notificaciones
     fun alCambiarRecordatorios(activo: Boolean) {
         if (activo && !Notificador.tienePermiso(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pedirPermisoNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -123,7 +124,7 @@ fun PerfilScreen(
                 // Rol Visita: solo puede mirar (no ve controles para modificar)
                 val soloLectura = !estado.rol.puedeModificarDatos
 
-                // ---------- Foto de perfil (cámara / galería) ----------
+                // ---------- Foto de perfil (camara / galeria) ----------
                 if (!soloLectura) {
                     Card(Modifier.fillMaxWidth()) {
                         SelectorFoto(
@@ -144,7 +145,7 @@ fun PerfilScreen(
                             Icon(painterResource(R.drawable.ic_correo), contentDescription = null)
                             Text(estado.correo, style = MaterialTheme.typography.bodyLarge)
                         }
-                        // El rol lo asigna el servidor; aquí solo se muestra con sus privilegios
+                        // El rol lo asigna el servidor; aqui solo se muestra con sus privilegios
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("Rol: ${estado.rol.etiqueta}", style = MaterialTheme.typography.titleMedium)
@@ -229,7 +230,7 @@ fun PerfilScreen(
                     }
                 }
 
-                // ---------- Administración (solo ADMIN) ----------
+                // ---------- Administracion (solo ADMIN) ----------
                 if (estado.rol.puedeAdministrarUsuarios) {
                     FilledTonalButton(onClick = irAUsuarios, modifier = Modifier.fillMaxWidth()) {
                         Icon(painterResource(R.drawable.ic_admin), contentDescription = null)
@@ -266,7 +267,7 @@ fun PerfilScreen(
     }
 }
 
-/** Grupo de RadioButton genérico (sirve para Rol y Asignatura). */
+/** Grupo de RadioButton generico (sirve para Rol y Asignatura). */
 @Composable
 private fun <T> GrupoRadio(
     opciones: List<T>,

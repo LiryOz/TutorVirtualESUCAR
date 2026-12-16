@@ -99,7 +99,7 @@ fun UsuariosScreen(
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            // Espacio abajo para que el botón flotante no tape la última fila
+            // Espacio abajo para que el boton flotante no tape la ultima fila
             contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -134,6 +134,7 @@ fun UsuariosScreen(
     }
 }
 
+// Fila de un usuario con su rol y acciones
 @Composable
 private fun FilaUsuario(
     u: UsuarioResumen,
@@ -164,7 +165,7 @@ private fun FilaUsuario(
     }
 }
 
-/** Formulario "Nuevo usuario" en una hoja inferior. Los campos cambian según el rol elegido. */
+/** Formulario "Nuevo usuario" en una hoja inferior. Los campos cambian segun el rol elegido. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun HojaNuevoUsuario(form: NuevoUsuarioForm, viewModel: UsuariosViewModel) {

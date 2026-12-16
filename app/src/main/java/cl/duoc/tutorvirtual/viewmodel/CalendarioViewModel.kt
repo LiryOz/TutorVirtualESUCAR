@@ -29,16 +29,18 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Parte del estado que controla la propia pantalla (mes visible, día elegido...). */
+/** Parte del estado que controla la propia pantalla (mes visible, dia elegido...). */
 private data class ControlCalendario(
     val mes: YearMonth,
     val seleccionado: LocalDate,
     val feriados: List<Feriado> = emptyList(),
     val sincronizando: Boolean = false,
     val mensaje: String? = null,
-    val avisoFeriados: String? = null
+    val avisoFeriados: String? = null,
+    val filtro: CategoriaEvento? = null
 )
 
+// Estado completo de la pantalla del calendario
 data class CalendarioUiState(
     val mes: YearMonth = YearMonth.now(),
     val seleccionado: LocalDate = LocalDate.now(),
@@ -48,22 +50,29 @@ data class CalendarioUiState(
     val puedeEditar: Boolean = false,
     val sincronizando: Boolean = false,
     val mensaje: String? = null,
-    val avisoFeriados: String? = null
+    val avisoFeriados: String? = null,
+    /** Categoria elegida en la leyenda (null = se muestran todas). */
+    val filtro: CategoriaEvento? = null
 ) {
+    /** Actividades que pasan el filtro de categoria. */
+    val eventosVisibles: List<EventoCalendario>
+        get() = if (filtro == null) eventos else eventos.filter { it.categoria == filtro }
+
     val celdas: List<LocalDate?> get() = celdasDelMes(mes)
-    val eventosDelMes: List<EventoCalendario> get() = eventosDelMes(eventos, mes)
-    val eventosDelDia: List<EventoCalendario> get() = eventosDelDia(eventos, seleccionado)
+    val eventosDelMes: List<EventoCalendario> get() = eventosDelMes(eventosVisibles, mes)
+    val eventosDelDia: List<EventoCalendario> get() = eventosDelDia(eventosVisibles, seleccionado)
     val feriadoDelDia: Feriado? get() = feriados.firstOrNull { it.fecha == seleccionado }
 
-    /** Colores (categorías) que se dibujan como puntitos bajo cada día. */
+    /** Colores (categorias) que se dibujan como puntitos bajo cada dia. */
     fun categoriasDe(fecha: LocalDate): List<CategoriaEvento> =
-        eventos.filter { it.ocurreEn(fecha) }.map { it.categoria }.distinct().take(3)
+        eventosVisibles.filter { it.ocurreEn(fecha) }.map { it.categoria }.distinct().take(3)
 
+    // true si ese dia es feriado nacional
     fun esFeriado(fecha: LocalDate): Boolean = feriados.any { it.fecha == fecha }
 }
 
 /**
- * Calendario académico mensual (NO es una imagen: se dibuja con los datos).
+ * Calendario academico mensual (NO es una imagen: se dibuja con los datos).
  * Combina 3 fuentes sin mezclarlas: Room (actividades), perfil (permisos) y API externa (feriados).
  */
 class CalendarioViewModel(
@@ -85,7 +94,8 @@ class CalendarioViewModel(
                 puedeEditar = p.rol.puedeEditarCalendario,
                 sincronizando = c.sincronizando,
                 mensaje = c.mensaje,
-                avisoFeriados = c.avisoFeriados
+                avisoFeriados = c.avisoFeriados,
+                filtro = c.filtro
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CalendarioUiState())
 
@@ -96,6 +106,7 @@ class CalendarioViewModel(
         cargarFeriados(control.value.mes.year)
     }
 
+    // Descarga el calendario del backend (si falla se usa la copia de Room)
     fun sincronizar() {
         if (control.value.sincronizando) return
         viewModelScope.launch {
@@ -109,15 +120,24 @@ class CalendarioViewModel(
         }
     }
 
+    // Flecha izquierda: mes anterior
     fun mesAnterior() = cambiarMes(control.value.mes.minusMonths(1))
+    // Flecha derecha: mes siguiente
     fun mesSiguiente() = cambiarMes(control.value.mes.plusMonths(1))
+    // Boton Hoy: vuelve al mes y dia actual
     fun irAHoy() = control.update { it.copy(mes = YearMonth.from(hoy()), seleccionado = hoy()) }.also { cargarFeriados(hoy().year) }
 
+    // Marca el dia tocado en la grilla
     fun seleccionar(fecha: LocalDate) = control.update { it.copy(seleccionado = fecha) }
 
+    /** Tocar una categoria de la leyenda filtra el calendario; tocarla de nuevo lo quita. */
+    fun filtrar(categoria: CategoriaEvento?) =
+        control.update { it.copy(filtro = if (it.filtro == categoria) null else categoria) }
+
+    // Cambia el mes visible y carga sus feriados
     private fun cambiarMes(nuevo: YearMonth) {
         control.update {
-            // Al cambiar de mes se selecciona el día 1 (o hoy, si es el mes actual)
+            // Al cambiar de mes se selecciona el dia 1 (o hoy, si es el mes actual)
             val dia = if (YearMonth.from(hoy()) == nuevo) hoy() else nuevo.atDay(1)
             it.copy(mes = nuevo, seleccionado = dia)
         }
@@ -139,6 +159,7 @@ class CalendarioViewModel(
         }
     }
 
+    // Borra una actividad (solo docentes)
     fun eliminar(evento: EventoCalendario) {
         viewModelScope.launch {
             try {
@@ -150,6 +171,7 @@ class CalendarioViewModel(
         }
     }
 
+    // Borra el mensaje despues de mostrarlo
     fun mensajeMostrado() = control.update { it.copy(mensaje = null) }
 
     companion object {
@@ -166,6 +188,7 @@ class CalendarioViewModel(
 // Formulario de actividad (solo docentes)
 // =====================================================================================
 
+// Estado del formulario de actividad
 data class EventoFormUiState(
     val id: Long = 0,
     val titulo: String = "",
@@ -181,6 +204,7 @@ data class EventoFormUiState(
     val mensaje: String? = null
 )
 
+// ViewModel del formulario para crear o editar una actividad
 class EventoFormViewModel(
     private val repositorio: CalendarioRepository,
     eventoId: Long?,
@@ -206,26 +230,31 @@ class EventoFormViewModel(
         }
     }
 
+    // Cambia el nombre y lo valida
     fun onTituloChange(v: String) = _estado.update {
         it.copy(titulo = v, errores = it.errores.copy(titulo = EventoValidator.validarTitulo(v)))
     }
 
+    // Cambia el detalle y lo valida
     fun onDescripcionChange(v: String) = _estado.update {
         it.copy(descripcion = v, errores = it.errores.copy(descripcion = EventoValidator.validarDescripcion(v)))
     }
 
-    /** Si el término queda antes del nuevo inicio, se mueve junto con él. */
+    /** Si el termino queda antes del nuevo inicio, se mueve junto con el. */
     fun onInicioChange(f: LocalDate) = _estado.update {
         val fin = if (it.fechaFin == null || it.fechaFin.isBefore(f)) f else it.fechaFin
         it.copy(fechaInicio = f, fechaFin = fin, errores = it.errores.copy(fechaInicio = null, fechaFin = EventoValidator.validarFin(f, fin)))
     }
 
+    // Cambia la fecha de termino y revisa que no sea antes del inicio
     fun onFinChange(f: LocalDate) = _estado.update {
         it.copy(fechaFin = f, errores = it.errores.copy(fechaFin = EventoValidator.validarFin(it.fechaInicio, f)))
     }
 
+    // Guarda el tipo de actividad elegido
     fun onCategoriaChange(c: CategoriaEvento) = _estado.update { it.copy(categoria = c) }
 
+    // Valida y guarda la actividad en el backend
     fun guardar() {
         val s = _estado.value
         if (s.guardando) return
@@ -247,9 +276,11 @@ class EventoFormViewModel(
         }
     }
 
+    // Borra el mensaje despues de mostrarlo
     fun mensajeMostrado() = _estado.update { it.copy(mensaje = null) }
 
     companion object {
+        // Crea el ViewModel con el id a editar o la fecha sugerida
         fun factory(eventoId: Long?, fecha: LocalDate?) = viewModelFactory {
             initializer {
                 val c = (this[APPLICATION_KEY] as TutorApp).contenedor

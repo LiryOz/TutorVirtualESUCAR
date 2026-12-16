@@ -18,16 +18,16 @@ import cl.duoc.tutorvirtual.data.model.hitosQueRequierenAviso
 import java.time.LocalDate
 
 /**
- * Notificaciones locales para recordar fechas límite (caso 3.3).
+ * Notificaciones locales para recordar fechas limite (caso 3.3).
  * No usa internet ni servidores: la app revisa sus hitos guardados en Room
- * al abrirse y, si hay plazos cercanos, muestra una notificación del sistema.
+ * al abrirse y, si hay plazos cercanos, muestra una notificacion del sistema.
  */
 object Notificador {
 
     private const val CANAL_ID = "recordatorios_hitos"
     private const val NOTIFICACION_ID = 1001
 
-    /** Desde Android 13 (API 33) el permiso POST_NOTIFICATIONS se pide en tiempo de ejecución. */
+    /** Desde Android 13 (API 33) el permiso POST_NOTIFICATIONS se pide en tiempo de ejecucion. */
     fun tienePermiso(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
@@ -44,8 +44,8 @@ object Notificador {
     }
 
     /**
-     * Revisa los hitos y, si alguno vence pronto o ya venció, muestra UNA notificación resumen.
-     * Devuelve cuántos hitos se avisaron.
+     * Revisa los hitos y, si alguno vence pronto o ya vencio, muestra UNA notificacion resumen.
+     * Devuelve cuantos hitos se avisaron.
      */
     fun avisarSiCorresponde(context: Context, hitos: List<Hito>, hoy: LocalDate = LocalDate.now()): Int {
         val urgentes = hitosQueRequierenAviso(hitos, hoy)
@@ -61,7 +61,7 @@ object Notificador {
         }
         val texto = if (urgentes.size > 1) "$detalle Y ${urgentes.size - 1} hito(s) más." else detalle
 
-        // Al tocar la notificación se abre la app
+        // Al tocar la notificacion se abre la app
         val abrirApp = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -80,7 +80,7 @@ object Notificador {
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICACION_ID, notificacion)
         } catch (e: SecurityException) {
-            return 0   // el usuario quitó el permiso justo ahora
+            return 0   // el usuario quito el permiso justo ahora
         }
         return urgentes.size
     }

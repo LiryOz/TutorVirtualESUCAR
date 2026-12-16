@@ -16,13 +16,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** ¿Hay alguien con la sesión iniciada? Decide si se muestra el login o la app. */
+/** ¿Hay alguien con la sesion iniciada? Decide si se muestra el login o la app. */
 sealed interface EstadoSesion {
+    // Todavia se esta leyendo DataStore
     data object Cargando : EstadoSesion
+    // No hay token: se muestra el login
     data object SinSesion : EstadoSesion
+    // Hay sesion: se muestra la app
     data class ConSesion(val perfil: Perfil) : EstadoSesion
 }
 
+// Decide si se muestra el login o la app
 class SesionViewModel(
     token: Flow<String?>,
     private val auth: AuthRepository
@@ -34,13 +38,14 @@ class SesionViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, EstadoSesion.Cargando)
 
     init {
-        // Al abrir la app con sesión guardada, se actualiza el perfil (por si cambió el rol).
+        // Al abrir la app con sesion guardada, se actualiza el perfil (por si cambio el rol).
         // Si no hay internet no pasa nada: se sigue usando la copia local.
         viewModelScope.launch {
             if (!token.first().isNullOrBlank()) runCatching { auth.refrescarPerfil() }
         }
     }
 
+    // Borra la sesion guardada
     fun cerrarSesion() {
         viewModelScope.launch { auth.cerrarSesion() }
     }

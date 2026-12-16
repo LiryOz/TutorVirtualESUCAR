@@ -12,6 +12,7 @@ import cl.duoc.tutorvirtual.data.repository.ArchivoNuevo
 import cl.duoc.tutorvirtual.data.repository.ComentarioRepository
 import cl.duoc.tutorvirtual.data.repository.HitoRepository
 import cl.duoc.tutorvirtual.testutil.FakeHitoDao
+import cl.duoc.tutorvirtual.testutil.FakeMaterialRepository
 import cl.duoc.tutorvirtual.testutil.ReglaMainDispatcher
 import cl.duoc.tutorvirtual.testutil.observar
 import cl.duoc.tutorvirtual.testutil.perfilEstudiante
@@ -110,12 +111,12 @@ class HitoDetalleViewModelTest {
     @Test
     fun `el estudiante comenta con archivo y el borrador se limpia`() = runTest {
         val id = crearHito()
-        val vm = HitoDetalleViewModel(id, hitos, comentarios, MutableStateFlow(perfilEstudiante))
+        val vm = HitoDetalleViewModel(id, hitos, comentarios, MutableStateFlow(perfilEstudiante), FakeMaterialRepository())
         observar(vm.estado)
         assertEquals("Avance 1", vm.estado.value.hito?.titulo)
         assertTrue(vm.estado.value.puedeComentar)
 
-        vm.enviar()                                            // vacío: error
+        vm.enviar()                                            // vacio: error
         assertNotNull(vm.estado.value.borrador.error)
         vm.onTextoChange("Adjunto mi avance")
         assertNull(vm.estado.value.borrador.error)
@@ -130,7 +131,7 @@ class HitoDetalleViewModelTest {
         val mio = vm.estado.value.comentarios.first()
         assertTrue(vm.estado.value.puedeBorrar(mio))
         vm.eliminar(mio)
-        vm.estado.first { it.borrador.mensaje != null }       // también borra el archivo en Dispatchers.IO
+        vm.estado.first { it.borrador.mensaje != null }       // tambien borra el archivo en Dispatchers.IO
         assertTrue(vm.estado.value.comentarios.isEmpty())
         vm.mensajeMostrado()
         assertNull(vm.estado.value.borrador.mensaje)
@@ -138,7 +139,7 @@ class HitoDetalleViewModelTest {
 
     @Test
     fun `archivos invalidos se rechazan y se pueden quitar`() = runTest {
-        val vm = HitoDetalleViewModel(crearHito(), hitos, comentarios, MutableStateFlow(perfilEstudiante))
+        val vm = HitoDetalleViewModel(crearHito(), hitos, comentarios, MutableStateFlow(perfilEstudiante), FakeMaterialRepository())
         observar(vm.estado)
         vm.adjuntar(null)
         assertNotNull(vm.estado.value.borrador.mensaje)
@@ -156,7 +157,7 @@ class HitoDetalleViewModelTest {
         val id = crearHito()
         comentarios.agregar(id, perfilProfesor, "Buen trabajo", null)
         val visita = Perfil(nombre = "Visita", correo = "visita@esucar.cl", rol = Rol.Visita)
-        val vm = HitoDetalleViewModel(id, hitos, comentarios, MutableStateFlow(visita))
+        val vm = HitoDetalleViewModel(id, hitos, comentarios, MutableStateFlow(visita), FakeMaterialRepository())
         observar(vm.estado)
         assertFalse(vm.estado.value.puedeComentar)
         val ajeno = vm.estado.value.comentarios.first()
@@ -170,7 +171,7 @@ class HitoDetalleViewModelTest {
         val id = crearHito()
         comentarios.agregar(id, perfilEstudiante, "Duda", null)
         val admin = Perfil(nombre = "Jefatura", correo = "admin@esucar.cl", rol = Rol.Administrador)
-        val vm = HitoDetalleViewModel(id, hitos, comentarios, MutableStateFlow(admin))
+        val vm = HitoDetalleViewModel(id, hitos, comentarios, MutableStateFlow(admin), FakeMaterialRepository())
         observar(vm.estado)
         assertTrue(vm.estado.value.puedeBorrar(vm.estado.value.comentarios.first()))
     }
@@ -188,7 +189,7 @@ class SargentoViewModelTest : ConDataStore() {
         assertTrue(vm.estado.value.mensajes.first().deBot)
 
         vm.onTextoChange("   ")
-        vm.enviar()                                            // vacío: no envía
+        vm.enviar()                                            // vacio: no envia
         assertEquals(1, vm.estado.value.mensajes.size)
 
         vm.onTextoChange("¿Cómo cito un libro?")
@@ -213,7 +214,7 @@ class SargentoViewModelTest : ConDataStore() {
         assertEquals(sugerida.pregunta, vm.estado.value.mensajes[vm.estado.value.mensajes.size - 2].texto)
 
         vm.onTextoChange("x".repeat(300))
-        assertEquals(200, vm.estado.value.texto.length)        // límite de caracteres
+        assertEquals(200, vm.estado.value.texto.length)        // limite de caracteres
 
         vm.reiniciar()
         advanceUntilIdle()

@@ -3,6 +3,7 @@ package cl.duoc.tutorvirtual.validation
 import cl.duoc.tutorvirtual.data.model.Asignatura
 import cl.duoc.tutorvirtual.data.model.Rol
 
+// Errores del formulario de perfil (null = correcto)
 data class PerfilErrores(
     val nombre: String? = null,
     val rut: String? = null,
@@ -20,6 +21,7 @@ object PerfilValidator {
     private val SOLO_LETRAS = Regex("^[\\p{L} .'-]+$")
     private val CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
+    // Nombre obligatorio, solo letras
     fun validarNombre(nombre: String): String? {
         val n = nombre.trim()
         return when {
@@ -31,6 +33,7 @@ object PerfilValidator {
         }
     }
 
+    // RUT chileno con digito verificador correcto
     fun validarRut(rut: String): String? {
         val r = rut.trim()
         return when {
@@ -41,6 +44,7 @@ object PerfilValidator {
         }
     }
 
+    // Correo con formato valido
     fun validarCorreo(correo: String): String? {
         val c = correo.trim()
         return when {
@@ -50,10 +54,11 @@ object PerfilValidator {
         }
     }
 
+    // El estudiante debe elegir asignatura
     fun validarAsignatura(asignatura: Asignatura?, rol: Rol): String? =
         if (rol == Rol.Estudiante && asignatura == null) "Selecciona tu asignatura" else null
 
-    /** Dependencia entre campos: el profesor guía solo se pide si el rol es estudiante. */
+    /** Dependencia entre campos: el profesor guia solo se pide si el rol es estudiante. */
     fun validarProfesorGuia(profesor: String, rol: Rol): String? {
         if (rol != Rol.Estudiante) return null
         val p = profesor.trim()
@@ -65,6 +70,7 @@ object PerfilValidator {
         }
     }
 
+    // Revisa todos los campos de una vez
     fun validarTodo(
         nombre: String, rut: String, correo: String,
         asignatura: Asignatura?, profesorGuia: String, rol: Rol
@@ -77,9 +83,9 @@ object PerfilValidator {
     )
 
     /**
-     * Valida el RUT chileno con el algoritmo módulo 11:
-     * se multiplican los dígitos (de derecha a izquierda) por 2,3,4,5,6,7,2,3...
-     * se suman, y 11 - (suma % 11) da el dígito verificador (11 → 0, 10 → K).
+     * Valida el RUT chileno con el algoritmo modulo 11:
+     * se multiplican los digitos (de derecha a izquierda) por 2,3,4,5,6,7,2,3...
+     * se suman, y 11 - (suma % 11) da el digito verificador (11 → 0, 10 → K).
      */
     fun rutEsValido(rut: String): Boolean {
         val limpio = rut.replace(".", "").replace("-", "").uppercase()

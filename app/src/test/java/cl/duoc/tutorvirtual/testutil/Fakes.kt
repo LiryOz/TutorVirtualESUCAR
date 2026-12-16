@@ -6,7 +6,8 @@ import cl.duoc.tutorvirtual.data.model.EventoCalendario
 import cl.duoc.tutorvirtual.data.model.Feriado
 import cl.duoc.tutorvirtual.data.model.Perfil
 import cl.duoc.tutorvirtual.data.model.Rol
-import cl.duoc.tutorvirtual.data.model.Tarea
+import cl.duoc.tutorvirtual.data.model.Aviso
+import cl.duoc.tutorvirtual.data.model.Hito
 import cl.duoc.tutorvirtual.data.model.TipoAdjunto
 import cl.duoc.tutorvirtual.data.model.UsuarioResumen
 import cl.duoc.tutorvirtual.data.remote.ErrorApi
@@ -15,7 +16,8 @@ import cl.duoc.tutorvirtual.data.repository.AuthRepository
 import cl.duoc.tutorvirtual.data.repository.CalendarioRepository
 import cl.duoc.tutorvirtual.data.repository.DatosRegistro
 import cl.duoc.tutorvirtual.data.repository.ResultadoRecuperacion
-import cl.duoc.tutorvirtual.data.repository.TareaRepository
+import cl.duoc.tutorvirtual.data.repository.AvisoRepository
+import cl.duoc.tutorvirtual.data.repository.MaterialRepository
 import cl.duoc.tutorvirtual.data.repository.DatosNuevoUsuario
 import cl.duoc.tutorvirtual.data.repository.UsuariosRepository
 import kotlinx.coroutines.flow.Flow
@@ -102,38 +104,53 @@ class FakeCalendarioRepository(eventos: List<EventoCalendario> = emptyList()) : 
 
 val adjuntoPdf = Adjunto(1, "Programa Trabajo de Título I.pdf", "application/pdf", TipoAdjunto.PDF, 195_669, "programa.pdf")
 
-fun tarea(id: Long, asignatura: Asignatura = Asignatura.TT1, autorCorreo: String = "profesor@esucar.cl",
-          adjuntos: List<Adjunto> = emptyList()) =
-    Tarea(id, "Trabajo de Título $id", "Descripción de la tarea $id", asignatura, null, autorCorreo, "Carlos Profesor", adjuntos)
-
-class FakeTareaRepository(tareas: List<Tarea> = emptyList()) : TareaRepository {
-    val tareasFlow = MutableStateFlow(tareas)
+/** Material de hitos en memoria (reemplaza a Room y a la carpeta del telefono). */
+class FakeMaterialRepository : MaterialRepository {
+    val archivos = MutableStateFlow<Map<Long, List<Adjunto>>>(emptyMap())   // hitoId -> archivos
     var falla: Throwable? = null
-    val agregados = mutableListOf<ArchivoNuevo>()
-    var iniciales = 0
-    private var siguienteId = 500L
+    private var siguienteId = 900L
 
-    override fun observarTareas(): Flow<List<Tarea>> = tareasFlow
-    override fun observarTarea(id: Long): Flow<Tarea?> = tareasFlow.map { l -> l.firstOrNull { it.id == id } }
-    override suspend fun guardar(tarea: Tarea): Tarea {
+    override fun observarDe(hitoId: Long): Flow<List<Adjunto>> = archivos.map { it[hitoId].orEmpty() }
+    override fun observarConteo(): Flow<Map<Long, Int>> = archivos.map { m -> m.mapValues { it.value.size } }
+    override suspend fun agregar(hitoId: Long, archivo: ArchivoNuevo, autorNombre: String): Adjunto {
         falla?.let { throw it }
-        val t = if (tarea.id == 0L) tarea.copy(id = siguienteId++) else tarea
-        tareasFlow.value = tareasFlow.value.filter { it.id != t.id } + t
-        return t
-    }
-    override suspend fun eliminar(id: Long) { tareasFlow.value = tareasFlow.value.filter { it.id != id } }
-    override suspend fun agregarAdjunto(tareaId: Long, archivo: ArchivoNuevo): Adjunto {
-        falla?.let { throw it }
-        agregados += archivo
-        val a = Adjunto(900L + agregados.size, archivo.nombre, archivo.tipoMime, TipoAdjunto.PDF, archivo.bytes.size.toLong(), "x")
-        tareasFlow.value = tareasFlow.value.map { if (it.id == tareaId) it.copy(adjuntos = it.adjuntos + a) else it }
+        val a = Adjunto(siguienteId++, archivo.nombre, archivo.tipoMime, TipoAdjunto.PDF, archivo.bytes.size.toLong(), "x", autorNombre)
+        archivos.value = archivos.value + (hitoId to archivos.value[hitoId].orEmpty() + a)
         return a
     }
-    override suspend fun eliminarAdjunto(adjunto: Adjunto) {
-        tareasFlow.value = tareasFlow.value.map { t -> t.copy(adjuntos = t.adjuntos.filter { it.id != adjunto.id }) }
+    override suspend fun eliminar(material: Adjunto) {
+        archivos.value = archivos.value.mapValues { (_, l) -> l.filter { it.id != material.id } }
     }
-    override suspend fun cargarTareasIniciales() { iniciales++ }
+    override suspend fun cargarMaterialInicial(hitos: List<Hito>) = true
 }
+
+/** Backend de avisos en memoria. */
+class FakeAvisoRepository(avisos: List<Aviso> = emptyList()) : AvisoRepository {
+    val avisosFlow = MutableStateFlow(avisos)
+    var falla: Throwable? = null
+    var sincronizaciones = 0
+    private var siguienteId = 100L
+
+    override fun observarAvisos(): Flow<List<Aviso>> = avisosFlow
+    override suspend fun sincronizar() {
+        sincronizaciones++
+        falla?.let { throw it }
+    }
+    override suspend fun publicar(titulo: String, mensaje: String): Aviso {
+        falla?.let { throw it }
+        val a = aviso(siguienteId++, titulo = titulo.trim(), mensaje = mensaje.trim())
+        avisosFlow.value = listOf(a) + avisosFlow.value
+        return a
+    }
+    override suspend fun eliminar(id: Long) {
+        falla?.let { throw it }
+        avisosFlow.value = avisosFlow.value.filter { it.id != id }
+    }
+}
+
+fun aviso(id: Long, autorCorreo: String = "profesor@esucar.cl", titulo: String = "Aviso $id",
+          mensaje: String = "Mensaje del aviso $id") =
+    Aviso(id, titulo, mensaje, "Carlos Profesor", autorCorreo, Rol.ProfesorGuia, null)
 
 class FakeUsuariosRepository : UsuariosRepository {
     val usuarios = mutableListOf(

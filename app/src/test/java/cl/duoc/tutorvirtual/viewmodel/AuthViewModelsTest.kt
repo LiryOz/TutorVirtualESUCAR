@@ -22,7 +22,7 @@ class LoginViewModelTest {
     @get:Rule val regla = ReglaMainDispatcher()
 
     private val auth = FakeAuthRepository()
-    // "by lazy": se crea dentro de cada prueba, cuando la regla ya instaló el hilo principal de prueba
+    // "by lazy": se crea dentro de cada prueba, cuando la regla ya instalo el hilo principal de prueba
     private val vm by lazy { LoginViewModel(auth) }
 
     @Test
@@ -67,7 +67,7 @@ class LoginViewModelTest {
         vm.guardarServidor()
         assertNotNull(vm.estado.value.errorServidor)
 
-        // El backend no responde: se guarda igual pero se avisa y el diálogo sigue abierto
+        // El backend no responde: se guarda igual pero se avisa y el dialogo sigue abierto
         auth.backendResponde = false
         vm.onServidorChange("192.168.1.50")
         vm.guardarServidor()
@@ -75,7 +75,7 @@ class LoginViewModelTest {
         assertNotNull(vm.estado.value.errorServidor)
         assertTrue(vm.estado.value.editandoServidor)
 
-        // Responde: se cierra el diálogo
+        // Responde: se cierra el dialogo
         auth.backendResponde = true
         vm.guardarServidor()
         assertFalse(vm.estado.value.editandoServidor)
@@ -165,7 +165,7 @@ class RecuperarViewModelTest {
         vm.restablecer()
         assertNotNull(vm.estado.value.errorCodigo)
 
-        vm.onCodigoChange("12a34567")   // solo dígitos, máximo 6
+        vm.onCodigoChange("12a34567")   // solo digitos, maximo 6
         assertEquals("123456", vm.estado.value.codigo)
         vm.onPasswordChange("Nueva2026")
         vm.onConfirmacionChange("Nueva2026")

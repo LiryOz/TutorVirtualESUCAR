@@ -54,7 +54,7 @@ import java.time.format.DateTimeFormatter
 
 val formatoFecha: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 
-/** Texto amigable del plazo: "Vence en 3 días", "Vencido hace 2 días"... */
+/** Texto amigable del plazo: "Vence en 3 dias", "Vencido hace 2 dias"... */
 fun textoPlazo(hito: Hito, hoy: LocalDate): String {
     val dias = hito.diasRestantes(hoy)
     return when {
@@ -80,10 +80,10 @@ fun HitosScreen(
     var hitoAEliminar by remember { mutableStateOf<Hito?>(null) }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0),   // el Scaffold principal ya aplica los márgenes
+        contentWindowInsets = WindowInsets(0),   // el Scaffold principal ya aplica los margenes
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            // El rol Visita no ve el botón para crear
+            // El rol Visita no ve el boton para crear
             if (estado.puedeModificar) {
                 ExtendedFloatingActionButton(
                     onClick = nuevoHito,
@@ -130,6 +130,7 @@ fun HitosScreen(
                     hoy = estado.hoy,
                     puedeModificar = estado.puedeModificar,
                     conversacion = estado.conversaciones[hito.id],
+                    archivos = estado.material[hito.id] ?: 0,
                     alAbrir = { abrirHito(hito.id) },
                     alMarcar = { viewModel.marcarEntregado(hito, it) },
                     alEditar = { editarHito(hito.id) },
@@ -140,7 +141,7 @@ fun HitosScreen(
         }
     }
 
-    // Confirmación antes de borrar (2.3.2: AlertDialog)
+    // Confirmacion antes de borrar (2.3.2: AlertDialog)
     hitoAEliminar?.let { hito ->
         AlertDialog(
             onDismissRequest = { hitoAEliminar = null },
@@ -151,7 +152,7 @@ fun HitosScreen(
                 TextButton(onClick = {
                     viewModel.eliminar(hito)
                     hitoAEliminar = null
-                    // Snackbar con opción de deshacer
+                    // Snackbar con opcion de deshacer
                     scope.launch {
                         val r = snackbar.showSnackbar("Hito eliminado", actionLabel = "Deshacer", withDismissAction = true)
                         if (r == SnackbarResult.ActionPerformed) viewModel.deshacerEliminar()
@@ -163,12 +164,14 @@ fun HitosScreen(
     }
 }
 
+// Tarjeta de un hito: estado, plazo, archivos y comentarios
 @Composable
 private fun TarjetaHito(
     hito: Hito,
     hoy: LocalDate,
     puedeModificar: Boolean,
     conversacion: ResumenConversacion?,
+    archivos: Int,
     alAbrir: () -> Unit,
     alMarcar: (Boolean) -> Unit,
     alEditar: () -> Unit,
@@ -178,7 +181,7 @@ private fun TarjetaHito(
     val vencido = hito.estaVencido(hoy)
     val porVencer = hito.estaPorVencer(hoy)
 
-    // animateDpAsState (2.4.1): los hitos urgentes se "elevan" para llamar la atención;
+    // animateDpAsState (2.4.1): los hitos urgentes se "elevan" para llamar la atencion;
     // al marcarlos como entregados bajan suavemente.
     val elevacion by animateDpAsState(
         targetValue = if (vencido || porVencer) 6.dp else 1.dp,
@@ -186,7 +189,7 @@ private fun TarjetaHito(
     )
 
     Card(
-        onClick = alAbrir,   // abre el detalle con la conversación (la Visita solo la lee)
+        onClick = alAbrir,   // abre el detalle con la conversacion (la Visita solo la lee)
         modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = elevacion)
     ) {
@@ -218,7 +221,19 @@ private fun TarjetaHito(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                // Contador de comentarios; "Respuesta del profesor" si el último lo escribió un docente
+                // Cuantos archivos dejo el profesor en este hito
+                if (archivos > 0) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_adjuntar), contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text(
+                            if (archivos == 1) "1 archivo del profesor" else "$archivos archivos del profesor",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                // Contador de comentarios; "Respuesta del profesor" si el ultimo lo escribio un docente
                 conversacion?.let { conv ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(painterResource(R.drawable.ic_comentario), contentDescription = null,

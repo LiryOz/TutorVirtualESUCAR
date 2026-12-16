@@ -10,19 +10,19 @@ import androidx.datastore.preferences.preferencesDataStore
 
 /**
  * Archivo DataStore "preferencias" (2.4.1): guarda datos simples clave-valor
- * de forma asíncrona y persistente (reemplazo moderno de SharedPreferences).
+ * de forma asincrona y persistente (reemplazo moderno de SharedPreferences).
  */
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "preferencias")
 
 /** Nombres (claves) de cada dato guardado. */
 object Claves {
-    // Sesión: el token JWT que entrega Spring Boot (la contraseña NUNCA se guarda en el celular)
+    // Sesion: el token JWT que entrega Spring Boot (la contraseña NUNCA se guarda en el celular)
     val TOKEN = stringPreferencesKey("token")
     val USUARIO_ID = longPreferencesKey("usuario_id")
-    // Dirección del backend en la red WiFi (ej: http://192.168.1.50:8080/)
+    // Direccion del backend en la red WiFi (ej: http://192.168.1.50:8080/)
     val SERVIDOR = stringPreferencesKey("servidor")
-    // true cuando ya se crearon las tareas iniciales con sus PDF
-    val TAREAS_INICIALES = booleanPreferencesKey("tareas_iniciales")
+    // true cuando ya se dejaron los PDF de ejemplo en los hitos
+    val MATERIAL_INICIAL = booleanPreferencesKey("material_inicial")
     val NOMBRE = stringPreferencesKey("nombre")
     val RUT = stringPreferencesKey("rut")
     val CORREO = stringPreferencesKey("correo")

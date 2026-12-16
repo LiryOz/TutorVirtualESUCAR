@@ -1,13 +1,14 @@
 package cl.duoc.tutorvirtual.testutil
 
-import cl.duoc.tutorvirtual.data.local.room.AdjuntoEntity
 import cl.duoc.tutorvirtual.data.local.room.EventoDao
 import cl.duoc.tutorvirtual.data.local.room.EventoEntity
 import cl.duoc.tutorvirtual.data.local.room.HitoDao
 import cl.duoc.tutorvirtual.data.local.room.HitoEntity
-import cl.duoc.tutorvirtual.data.local.room.TareaDao
-import cl.duoc.tutorvirtual.data.local.room.TareaEntity
+import cl.duoc.tutorvirtual.data.local.room.MaterialDao
+import cl.duoc.tutorvirtual.data.local.room.MaterialEntity
 import cl.duoc.tutorvirtual.data.remote.ActualizarPerfilRequest
+import cl.duoc.tutorvirtual.data.remote.AvisoDto
+import cl.duoc.tutorvirtual.data.remote.AvisoRequest
 import cl.duoc.tutorvirtual.data.remote.CambiarPasswordRequest
 import cl.duoc.tutorvirtual.data.remote.CambiarRolRequest
 import cl.duoc.tutorvirtual.data.remote.CrearUsuarioRequest
@@ -64,6 +65,17 @@ class FakeTutorApi : TutorApi {
     override suspend fun actualizarEvento(id: Long, body: EventoRequest) =
         EventoDto(id, body.titulo, body.descripcion, body.fechaInicio, body.fechaFin, body.categoria, "Prof").also { red() }
     override suspend fun eliminarEvento(id: Long) = MensajeDto("ok").also { red(); eventos.removeAll { it.id == id } }
+
+    // Avisos masivos
+    val avisos = mutableListOf(AvisoDto(1, "Bienvenida", "Revisen el material de sus hitos", "Carlos Profesor",
+        "profesor@esucar.cl", "PROFESOR_GUIA", "2026-12-16T10:15:30.123"))
+    override suspend fun listarAvisos(): List<AvisoDto> { red(); return avisos.toList() }
+    override suspend fun publicarAviso(body: AvisoRequest): AvisoDto {
+        red()
+        return AvisoDto(200, body.titulo, body.mensaje, "Carlos Profesor", "profesor@esucar.cl", "PROFESOR_GUIA",
+            "2026-12-16T11:00:00").also { avisos += it }
+    }
+    override suspend fun eliminarAviso(id: Long) = MensajeDto("ok").also { red(); avisos.removeAll { it.id == id } }
 }
 
 class FakeFeriadosApi : FeriadosApi {
@@ -84,29 +96,20 @@ class FakeEventoDao : EventoDao {
     override suspend fun borrarTodo() { datos.value = emptyList() }
 }
 
-class FakeTareaDao : TareaDao {
-    val tareas = MutableStateFlow<List<TareaEntity>>(emptyList())
-    val adjuntos = MutableStateFlow<List<AdjuntoEntity>>(emptyList())
+/** Tabla material_hitos en memoria. */
+class FakeMaterialDao : MaterialDao {
+    val datos = MutableStateFlow<List<MaterialEntity>>(emptyList())
     private var siguiente = 1L
 
-    override fun observarTareas(): Flow<List<TareaEntity>> = tareas
-    override fun observarAdjuntos(): Flow<List<AdjuntoEntity>> = adjuntos
-    override suspend fun adjuntosDe(tareaId: Long) = adjuntos.value.filter { it.tareaId == tareaId }
-    override suspend fun contarTareas() = tareas.value.size
-    override suspend fun insertarTarea(tarea: TareaEntity): Long {
+    override fun observarDe(hitoId: Long): Flow<List<MaterialEntity>> = datos.map { l -> l.filter { it.hitoId == hitoId } }
+    override fun observarTodo(): Flow<List<MaterialEntity>> = datos
+    override suspend fun contar() = datos.value.size
+    override suspend fun insertar(material: MaterialEntity): Long {
         val id = siguiente++
-        tareas.value = tareas.value + tarea.copy(id = id)
+        datos.value = datos.value + material.copy(id = id)
         return id
     }
-    override suspend fun actualizarTarea(tarea: TareaEntity) { tareas.value = tareas.value.map { if (it.id == tarea.id) tarea else it } }
-    override suspend fun eliminarTarea(id: Long) { tareas.value = tareas.value.filter { it.id != id } }
-    override suspend fun insertarAdjunto(adjunto: AdjuntoEntity): Long {
-        val id = siguiente++
-        adjuntos.value = adjuntos.value + adjunto.copy(id = id)
-        return id
-    }
-    override suspend fun eliminarAdjunto(id: Long) { adjuntos.value = adjuntos.value.filter { it.id != id } }
-    override suspend fun eliminarAdjuntosDe(tareaId: Long) { adjuntos.value = adjuntos.value.filter { it.tareaId != tareaId } }
+    override suspend fun eliminar(id: Long) { datos.value = datos.value.filter { it.id != id } }
 }
 
 class FakeHitoDao : HitoDao {

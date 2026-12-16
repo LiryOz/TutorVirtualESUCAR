@@ -51,6 +51,29 @@ class CalendarioViewModelTest {
     }
 
     @Test
+    fun `tocar evaluaciones o trabajo de titulo filtra el calendario`() = runTest {
+        val vm = crear(FakeCalendarioRepository(listOf(examenes, cierre, informe)))
+        observar(vm.estado)
+
+        vm.filtrar(CategoriaEvento.EVALUACION)
+        assertEquals(CategoriaEvento.EVALUACION, vm.estado.value.filtro)
+        assertEquals(listOf(1L), vm.estado.value.eventosDelMes.map { it.id })
+        assertTrue(vm.estado.value.categoriasDe(LocalDate.of(2026, 12, 17)).isEmpty())  // el cierre no se marca
+        assertEquals(3, vm.estado.value.eventos.size)                                     // no se borra nada
+
+        vm.filtrar(CategoriaEvento.TRABAJO_TITULO)
+        assertTrue(vm.estado.value.eventosDelMes.isEmpty())        // diciembre no tiene trabajo de titulo
+        vm.mesAnterior()
+        assertEquals(listOf(3L), vm.estado.value.eventosDelMes.map { it.id })
+
+        vm.filtrar(CategoriaEvento.TRABAJO_TITULO)                 // tocar de nuevo quita el filtro
+        assertNull(vm.estado.value.filtro)
+        vm.filtrar(CategoriaEvento.EVALUACION)
+        vm.filtrar(null)                                           // boton "Todas"
+        assertNull(vm.estado.value.filtro)
+    }
+
+    @Test
     fun `navegar entre meses y volver a hoy`() = runTest {
         val vm = crear(FakeCalendarioRepository(listOf(informe)))
         observar(vm.estado)

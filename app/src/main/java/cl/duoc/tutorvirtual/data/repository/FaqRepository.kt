@@ -5,16 +5,17 @@ import cl.duoc.tutorvirtual.data.model.PreguntaFrecuente
 import java.text.Normalizer
 
 /**
- * Banco de preguntas frecuentes, incluido en la app (funciona sin conexión).
+ * Banco de preguntas frecuentes, incluido en la app (funciona sin conexion).
  * Contenido de ejemplo: reemplazar por el material autorizado de ESUCAR.
  */
 object FaqRepository {
 
+    // Todas las preguntas frecuentes
     fun obtenerTodas(): List<PreguntaFrecuente> = preguntas
 
     /**
-     * Busca preguntas por texto y/o categoría.
-     * Ignora mayúsculas y tildes: "citacion" encuentra "Citación".
+     * Busca preguntas por texto y/o categoria.
+     * Ignora mayusculas y tildes: "citacion" encuentra "Citacion".
      */
     fun buscar(texto: String, categoria: CategoriaFaq?): List<PreguntaFrecuente> {
         val busqueda = normalizar(texto.trim())
@@ -27,7 +28,7 @@ object FaqRepository {
         }
     }
 
-    /** Pasa a minúsculas y quita tildes (á → a, ñ se mantiene como n). */
+    /** Pasa a minusculas y quita tildes (a → a, ñ se mantiene como n). */
     fun normalizar(texto: String): String =
         Normalizer.normalize(texto.lowercase(), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}"), "")

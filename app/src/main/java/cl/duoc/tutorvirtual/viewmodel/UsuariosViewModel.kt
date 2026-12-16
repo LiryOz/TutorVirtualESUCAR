@@ -34,11 +34,12 @@ data class NuevoUsuarioForm(
     val errores: NuevoUsuarioErrores = NuevoUsuarioErrores(),
     val guardando: Boolean = false
 ) {
-    /** Asignatura y profesor guía solo se piden para estudiantes (dependencia entre campos). */
+    /** Asignatura y profesor guia solo se piden para estudiantes (dependencia entre campos). */
     val pideDatosEstudiante: Boolean get() = rol == Rol.Estudiante
     val fortaleza: Int get() = AuthValidator.fortaleza(password)
 }
 
+// Estado de la pantalla de usuarios (solo admin)
 data class UsuariosUiState(
     val cargando: Boolean = true,
     val usuarios: List<UsuarioResumen> = emptyList(),
@@ -50,7 +51,7 @@ data class UsuariosUiState(
     val conteoPorRol: Map<Rol, Int> get() = Rol.todos.associateWith { r -> usuarios.count { it.rol == r } }
 }
 
-/** Administración de usuarios: solo el rol Administrador llega a esta pantalla. */
+/** Administracion de usuarios: solo el rol Administrador llega a esta pantalla. */
 class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel() {
 
     private val _estado = MutableStateFlow(UsuariosUiState())
@@ -60,6 +61,7 @@ class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel
         cargar()
     }
 
+    // Descarga la lista de usuarios del backend
     fun cargar() {
         viewModelScope.launch {
             _estado.update { it.copy(cargando = true) }
@@ -74,25 +76,32 @@ class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel
 
     // ---------- Crear usuario ----------
 
+    // Abre el formulario de usuario nuevo
     fun abrirNuevo() = _estado.update { it.copy(nuevo = NuevoUsuarioForm()) }
 
+    // Cierra el formulario (no mientras se esta guardando)
     fun cerrarNuevo() = _estado.update { if (it.nuevo?.guardando == true) it else it.copy(nuevo = null) }
 
+    // Aplica un cambio al formulario de usuario nuevo
     private fun editarNuevo(cambio: (NuevoUsuarioForm) -> NuevoUsuarioForm) =
         _estado.update { s -> s.nuevo?.let { s.copy(nuevo = cambio(it)) } ?: s }
 
+    // Cambia el nombre y lo valida
     fun onNombreChange(v: String) = editarNuevo {
         it.copy(nombre = v, errores = it.errores.copy(nombre = PerfilValidator.validarNombre(v)))
     }
 
+    // Cambia el RUT y lo valida
     fun onRutChange(v: String) = editarNuevo {
         it.copy(rut = v, errores = it.errores.copy(rut = PerfilValidator.validarRut(v)))
     }
 
+    // Cambia el correo y lo valida
     fun onCorreoChange(v: String) = editarNuevo {
         it.copy(correo = v, errores = it.errores.copy(correo = AuthValidator.validarCorreo(v)))
     }
 
+    // Cambia la contrasena y la valida
     fun onPasswordChange(v: String) = editarNuevo {
         it.copy(password = v, errores = it.errores.copy(password = AuthValidator.validarPasswordNueva(v)))
     }
@@ -108,14 +117,17 @@ class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel
         )
     }
 
+    // Guarda la asignatura (solo estudiantes)
     fun onAsignaturaChange(v: Asignatura) = editarNuevo {
         it.copy(asignatura = v, errores = it.errores.copy(asignatura = null))
     }
 
+    // Cambia el profesor guia (solo estudiantes)
     fun onProfesorGuiaChange(v: String) = editarNuevo {
         it.copy(profesorGuia = v, errores = it.errores.copy(profesorGuia = PerfilValidator.validarProfesorGuia(v, it.rol)))
     }
 
+    // Valida y crea el usuario en el backend
     fun crearUsuario() {
         val f = _estado.value.nuevo ?: return
         if (f.guardando) return
@@ -143,8 +155,9 @@ class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel
         }
     }
 
-    // ---------- Rol y eliminación ----------
+    // ---------- Rol y eliminacion ----------
 
+    // Cambia el rol de un usuario
     fun cambiarRol(usuario: UsuarioResumen, rol: Rol) {
         if (usuario.rol == rol) return
         viewModelScope.launch {
@@ -162,6 +175,7 @@ class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel
         }
     }
 
+    // Borra un usuario
     fun eliminar(usuario: UsuarioResumen) {
         viewModelScope.launch {
             try {
@@ -173,6 +187,7 @@ class UsuariosViewModel(private val repositorio: UsuariosRepository) : ViewModel
         }
     }
 
+    // Borra el mensaje despues de mostrarlo
     fun mensajeMostrado() = _estado.update { it.copy(mensaje = null) }
 
     companion object {

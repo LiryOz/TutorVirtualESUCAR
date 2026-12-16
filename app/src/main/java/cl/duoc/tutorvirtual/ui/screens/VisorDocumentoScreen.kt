@@ -54,9 +54,9 @@ import java.io.File
 
 /**
  * Visor de SOLO LECTURA dentro de la app:
- *  - PDF: cada página se dibuja como imagen con PdfRenderer (API nativa de Android).
+ *  - PDF: cada pagina se dibuja como imagen con PdfRenderer (API nativa de Android).
  *  - Imagen: se muestra con zoom (pellizcar).
- * No hay ningún control para editar: el estudiante no puede modificar el material.
+ * No hay ningun control para editar: el estudiante no puede modificar el material.
  */
 @Composable
 fun VisorDocumentoScreen(ruta: String, tipo: TipoAdjunto, mime: String) {
@@ -86,6 +86,7 @@ fun VisorDocumentoScreen(ruta: String, tipo: TipoAdjunto, mime: String) {
     }
 }
 
+// Muestra las paginas del PDF como imagenes (solo lectura)
 @Composable
 private fun VisorPdf(archivo: File) {
     // Abrimos el PDF una vez y lo cerramos al salir de la pantalla (DisposableEffect)
@@ -96,7 +97,7 @@ private fun VisorPdf(archivo: File) {
             null
         }
     }
-    // PdfRenderer solo permite una página abierta a la vez: el Mutex ordena los turnos
+    // PdfRenderer solo permite una pagina abierta a la vez: el Mutex ordena los turnos
     val candado = remember { Mutex() }
     DisposableEffect(renderer) { onDispose { renderer?.close() } }
 
@@ -141,6 +142,7 @@ private fun VisorPdf(archivo: File) {
     }
 }
 
+// Muestra la imagen con zoom
 @Composable
 private fun VisorImagen(archivo: File) {
     val imagen by produceState<ImageBitmap?>(null, archivo) {

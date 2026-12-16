@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * DAO = las operaciones CRUD sobre la tabla "hitos" (2.5.1).
- * Room genera el código SQL real al compilar (por eso usamos KSP).
+ * Room genera el codigo SQL real al compilar (por eso usamos KSP).
  */
 @Dao
 interface HitoDao {
@@ -18,6 +18,7 @@ interface HitoDao {
     @Query("SELECT * FROM hitos ORDER BY fechaLimiteEpochDay ASC")
     fun observarTodos(): Flow<List<HitoEntity>>
 
+    // Un hito por su id
     @Query("SELECT * FROM hitos WHERE id = :id")
     suspend fun obtenerPorId(id: Long): HitoEntity?
 

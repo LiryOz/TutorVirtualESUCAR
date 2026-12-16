@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Repositorio de autenticación compartido por toda la app. */
+/** Repositorio de autenticacion compartido por toda la app. */
 private fun androidx.lifecycle.viewmodel.CreationExtras.auth(): AuthRepository =
     (this[APPLICATION_KEY] as TutorApp).contenedor.authRepository
 
@@ -28,6 +28,7 @@ private fun androidx.lifecycle.viewmodel.CreationExtras.auth(): AuthRepository =
 // LOGIN
 // =====================================================================================
 
+// Estado de la pantalla de login: lo escrito, errores y si esta cargando
 data class LoginUiState(
     val correo: String = "",
     val password: String = "",
@@ -37,34 +38,37 @@ data class LoginUiState(
     val error: String? = null,
     val exito: Boolean = false,
     // ---- Configurar servidor (IP del notebook) ----
-    val servidor: String = "",              // dirección guardada
-    val editandoServidor: Boolean = false,  // diálogo abierto
+    val servidor: String = "",              // direccion guardada
+    val editandoServidor: Boolean = false,  // dialogo abierto
     val servidorEscrito: String = "",
     val errorServidor: String? = null,
     val probandoServidor: Boolean = false
 )
 
-/** Inicio de sesión: valida en el celular y luego pregunta al backend (token JWT). */
+/** Inicio de sesion: valida en el celular y luego pregunta al backend (token JWT). */
 class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
 
     private val _estado = MutableStateFlow(LoginUiState())
     val estado: StateFlow<LoginUiState> = _estado.asStateFlow()
 
     init {
-        // Muestra en pantalla a qué dirección se está conectando la app
+        // Muestra en pantalla a que direccion se esta conectando la app
         viewModelScope.launch {
             auth.servidor.collect { url -> _estado.update { it.copy(servidor = url) } }
         }
     }
 
+    // Se llama cada vez que cambia el correo escrito
     fun onCorreoChange(v: String) = _estado.update {
         it.copy(correo = v, errorCorreo = if (it.errorCorreo != null) AuthValidator.validarCorreo(v) else null, error = null)
     }
 
+    // Se llama cada vez que cambia la contrasena escrita
     fun onPasswordChange(v: String) = _estado.update {
         it.copy(password = v, errorPassword = null, error = null)
     }
 
+    // Valida los campos y pide la sesion al backend
     fun iniciarSesion() {
         val s = _estado.value
         if (s.cargando) return
@@ -85,21 +89,24 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
+    // Borra el error despues de mostrarlo
     fun errorMostrado() = _estado.update { it.copy(error = null) }
 
     // ---------- Configurar servidor ----------
 
-    /** Abre el diálogo mostrando solo la IP (ej: "192.168.1.50"), que es lo que el usuario cambia. */
+    /** Abre el dialogo mostrando solo la IP (ej: "192.168.1.50"), que es lo que el usuario cambia. */
     fun abrirServidor() = _estado.update {
         val soloIp = it.servidor.removePrefix("http://").removeSuffix("/").removeSuffix(":8080")
         it.copy(editandoServidor = true, servidorEscrito = soloIp, errorServidor = null)
     }
 
+    // Cierra el cuadro para cambiar el servidor
     fun cerrarServidor() = _estado.update { it.copy(editandoServidor = false) }
 
+    // Guarda la direccion del servidor que se esta escribiendo
     fun onServidorChange(v: String) = _estado.update { it.copy(servidorEscrito = v, errorServidor = null) }
 
-    /** Guarda la nueva dirección y prueba si el backend responde en ella. */
+    /** Guarda la nueva direccion y prueba si el backend responde en ella. */
     fun guardarServidor() {
         val s = _estado.value
         val error = ServidorValidator.validar(s.servidorEscrito)
@@ -117,7 +124,7 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
                     it.copy(probandoServidor = false, editandoServidor = false, error = "Conectado a $url")
                 }
             } catch (e: Exception) {
-                // Se guarda igual (el backend podría estar apagado), pero se avisa
+                // Se guarda igual (el backend podria estar apagado), pero se avisa
                 _estado.update {
                     it.copy(probandoServidor = false, errorServidor = "Guardado, pero el backend no responde en $url")
                 }
@@ -134,6 +141,7 @@ class LoginViewModel(private val auth: AuthRepository) : ViewModel() {
 // REGISTRO
 // =====================================================================================
 
+// Errores de cada campo del registro (null = campo correcto)
 data class RegistroErrores(
     val nombre: String? = null,
     val rut: String? = null,
@@ -146,6 +154,7 @@ data class RegistroErrores(
     val hayErrores get() = listOf(nombre, rut, correo, password, confirmacion, asignatura, profesorGuia).any { it != null }
 }
 
+// Estado de la pantalla de registro
 data class RegistroUiState(
     val nombre: String = "",
     val rut: String = "",
@@ -168,41 +177,49 @@ class RegistroViewModel(private val auth: AuthRepository) : ViewModel() {
     private val _estado = MutableStateFlow(RegistroUiState())
     val estado: StateFlow<RegistroUiState> = _estado.asStateFlow()
 
+    // Cambia el nombre y lo valida
     fun onNombreChange(v: String) = _estado.update {
         it.copy(nombre = v, errores = it.errores.copy(nombre = PerfilValidator.validarNombre(v)))
     }
 
+    // Cambia el RUT y lo valida
     fun onRutChange(v: String) = _estado.update {
         it.copy(rut = v, errores = it.errores.copy(rut = PerfilValidator.validarRut(v)))
     }
 
+    // Cambia el correo y lo valida
     fun onCorreoChange(v: String) = _estado.update {
         it.copy(correo = v, errores = it.errores.copy(correo = AuthValidator.validarCorreo(v)))
     }
 
+    // Cambia la contrasena y revisa que sea segura
     fun onPasswordChange(v: String) = _estado.update {
         it.copy(
             password = v,
             errores = it.errores.copy(
                 password = AuthValidator.validarPasswordNueva(v),
-                // Si ya escribió la confirmación, se revisa de nuevo (dependencia entre campos)
+                // Si ya escribio la confirmacion, se revisa de nuevo (dependencia entre campos)
                 confirmacion = if (it.confirmacion.isNotEmpty()) AuthValidator.validarConfirmacion(v, it.confirmacion) else null
             )
         )
     }
 
+    // Revisa que la confirmacion sea igual a la contrasena
     fun onConfirmacionChange(v: String) = _estado.update {
         it.copy(confirmacion = v, errores = it.errores.copy(confirmacion = AuthValidator.validarConfirmacion(it.password, v)))
     }
 
+    // Guarda la asignatura elegida
     fun onAsignaturaChange(v: Asignatura) = _estado.update {
         it.copy(asignatura = v, errores = it.errores.copy(asignatura = null))
     }
 
+    // Cambia el nombre del profesor guia
     fun onProfesorGuiaChange(v: String) = _estado.update {
         it.copy(profesorGuia = v, errores = it.errores.copy(profesorGuia = PerfilValidator.validarProfesorGuia(v, Rol.Estudiante)))
     }
 
+    // Valida todo el formulario y crea la cuenta en el backend
     fun registrar() {
         val s = _estado.value
         if (s.cargando) return
@@ -230,6 +247,7 @@ class RegistroViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
+    // Borra el error despues de mostrarlo
     fun errorMostrado() = _estado.update { it.copy(error = null) }
 
     companion object {
@@ -241,8 +259,10 @@ class RegistroViewModel(private val auth: AuthRepository) : ViewModel() {
 // RECUPERAR CONTRASEÑA (2 pasos)
 // =====================================================================================
 
+// Pasos para recuperar la contrasena: correo -> codigo -> listo
 enum class PasoRecuperacion { CORREO, CODIGO, LISTO }
 
+// Estado de la pantalla de recuperar contrasena
 data class RecuperarUiState(
     val paso: PasoRecuperacion = PasoRecuperacion.CORREO,
     val correo: String = "",
@@ -259,19 +279,24 @@ data class RecuperarUiState(
     val error: String? = null
 )
 
+// ViewModel de la pantalla de recuperar contrasena
 class RecuperarViewModel(private val auth: AuthRepository) : ViewModel() {
 
     private val _estado = MutableStateFlow(RecuperarUiState())
     val estado: StateFlow<RecuperarUiState> = _estado.asStateFlow()
 
+    // Cambia el correo escrito
     fun onCorreoChange(v: String) = _estado.update { it.copy(correo = v, errorCorreo = null) }
+    // Solo deja escribir numeros en el codigo
     fun onCodigoChange(v: String) = _estado.update { it.copy(codigo = v.filter { c -> c.isDigit() }.take(6), errorCodigo = null) }
+    // Cambia la nueva contrasena y la valida
     fun onPasswordChange(v: String) = _estado.update { it.copy(password = v, errorPassword = AuthValidator.validarPasswordNueva(v)) }
+    // Revisa que la confirmacion sea igual a la nueva contrasena
     fun onConfirmacionChange(v: String) = _estado.update {
         it.copy(confirmacion = v, errorConfirmacion = AuthValidator.validarConfirmacion(it.password, v))
     }
 
-    /** Paso 1: el backend genera un código de 6 dígitos. */
+    /** Paso 1: el backend genera un codigo de 6 digitos. */
     fun enviarCodigo() {
         val s = _estado.value
         val err = AuthValidator.validarCorreo(s.correo)
@@ -289,7 +314,7 @@ class RecuperarViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
-    /** Paso 2: código + nueva contraseña. */
+    /** Paso 2: codigo + nueva contraseña. */
     fun restablecer() {
         val s = _estado.value
         val eCod = AuthValidator.validarCodigo(s.codigo)
@@ -310,8 +335,10 @@ class RecuperarViewModel(private val auth: AuthRepository) : ViewModel() {
         }
     }
 
+    // Vuelve al primer paso para escribir otro correo
     fun volverAlCorreo() = _estado.update { it.copy(paso = PasoRecuperacion.CORREO, codigo = "", codigoDemo = null) }
 
+    // Borra el error despues de mostrarlo
     fun errorMostrado() = _estado.update { it.copy(error = null) }
 
     companion object {

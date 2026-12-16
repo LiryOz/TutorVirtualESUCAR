@@ -61,8 +61,8 @@ private val EsquemaOscuro = darkColorScheme(
 )
 
 /**
- * Tema de la app (2.2.1 MaterialTheme: colores + tipografía).
- * No usamos "dynamic color" de Android 12 porque podría bajar el contraste
+ * Tema de la app (2.2.1 MaterialTheme: colores + tipografia).
+ * No usamos "dynamic color" de Android 12 porque podria bajar el contraste
  * que pide el caso. [textoGrande] viene de los ajustes guardados en DataStore.
  */
 @Composable

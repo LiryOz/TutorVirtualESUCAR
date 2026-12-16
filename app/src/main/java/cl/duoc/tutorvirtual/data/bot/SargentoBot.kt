@@ -4,10 +4,10 @@ import cl.duoc.tutorvirtual.data.model.CategoriaFaq
 import cl.duoc.tutorvirtual.data.model.PreguntaFrecuente
 import cl.duoc.tutorvirtual.data.repository.FaqRepository
 
-/** Qué tipo de respuesta dio el bot (sirve para la interfaz y para las pruebas). */
+/** Que tipo de respuesta dio el bot (sirve para la interfaz y para las pruebas). */
 enum class TipoRespuesta { SALUDO, PRESENTACION, AGRADECIMIENTO, DESPEDIDA, RESPUESTA, VARIAS, CATEGORIA, SIN_RESPUESTA }
 
-/** Lo que responde el Sargento: texto, título opcional y preguntas sugeridas para tocar. */
+/** Lo que responde el Sargento: texto, titulo opcional y preguntas sugeridas para tocar. */
 data class RespuestaBot(
     val tipo: TipoRespuesta,
     val texto: String,
@@ -17,17 +17,18 @@ data class RespuestaBot(
 )
 
 /**
- * "Sargento": perro de Carabineros de Chile que responde las dudas del trabajo de título.
+ * "Sargento": perro de Carabineros de Chile que responde las dudas del trabajo de titulo.
  *
  * Funciona SIN internet y sin inteligencia artificial: compara las palabras del mensaje
- * con el banco de preguntas frecuentes (FaqRepository) y elige la que más se parece.
- *  1. Normaliza el texto (minúsculas, sin tildes) y quita palabras vacías ("de", "como"...).
+ * con el banco de preguntas frecuentes (FaqRepository) y elige la que mas se parece.
+ *  1. Normaliza el texto (minusculas, sin tildes) y quita palabras vacias ("de", "como"...).
  *  2. Da puntos a cada pregunta: palabra clave = 3 puntos, palabra de la pregunta = 2.
- *     Se compara la "raíz" (primeras 5 letras) para aceptar variaciones: "libros" ≈ "libro".
- *  3. Si nada alcanza el mínimo → "No tengo respuesta para eso".
+ *     Se compara la "raiz" (primeras 5 letras) para aceptar variaciones: "libros" ≈ "libro".
+ *  3. Si nada alcanza el minimo → "No tengo respuesta para eso".
  */
 class SargentoBot(private val banco: List<PreguntaFrecuente> = FaqRepository.obtenerTodas()) {
 
+    // Saludo inicial con el nombre del usuario
     fun bienvenida(nombre: String): RespuestaBot {
         val saludo = nombre.split(" ").firstOrNull().orEmpty().ifBlank { "cadete" }
         return RespuestaBot(
@@ -39,11 +40,12 @@ class SargentoBot(private val banco: List<PreguntaFrecuente> = FaqRepository.obt
         )
     }
 
+    // Busca la pregunta frecuente que mas se parece a lo escrito
     fun responder(mensaje: String): RespuestaBot {
         val todas = tokens(mensaje)
         val utiles = todas.filter { it.length >= 3 && it !in PALABRAS_VACIAS }
 
-        // ¿Escribió solo el nombre de una categoría? ("citación", "formato")
+        // ¿Escribio solo el nombre de una categoria? ("citacion", "formato")
         val categorias = utiles.mapNotNull { p -> CategoriaFaq.entries.find { raiz(FaqRepository.normalizar(it.etiqueta)) == raiz(p) } }
         if (utiles.isNotEmpty() && categorias.size == utiles.size) return preguntasDeCategoria(categorias.first())
 
@@ -60,7 +62,7 @@ class SargentoBot(private val banco: List<PreguntaFrecuente> = FaqRepository.obt
             )
         }
 
-        // Conversación básica (solo si no era una duda del banco)
+        // Conversacion basica (solo si no era una duda del banco)
         return when {
             todas.any { it in SALUDOS } -> RespuestaBot(
                 TipoRespuesta.SALUDO,
@@ -100,16 +102,18 @@ class SargentoBot(private val banco: List<PreguntaFrecuente> = FaqRepository.obt
         pregunta = p
     )
 
+    // Lista las preguntas de una categoria
     fun preguntasDeCategoria(categoria: CategoriaFaq) = RespuestaBot(
         TipoRespuesta.CATEGORIA,
         "Estas son las preguntas que conozco sobre ${categoria.etiqueta}. Toca la que necesites:",
         sugerencias = banco.filter { it.categoria == categoria }
     )
 
-    /** Una pregunta de cada categoría, para empezar. */
+    /** Una pregunta de cada categoria, para empezar. */
     fun sugerenciasIniciales(): List<PreguntaFrecuente> =
         CategoriaFaq.entries.mapNotNull { c -> banco.firstOrNull { it.categoria == c } }
 
+    // Cuantas palabras de la pregunta coinciden con lo escrito
     internal fun puntaje(palabras: List<String>, p: PreguntaFrecuente): Int {
         val raicesClave = p.palabrasClave.map { raiz(FaqRepository.normalizar(it)) }.toSet()
         val raicesPregunta = tokens(p.pregunta).filter { it.length >= 3 && it !in PALABRAS_VACIAS }.map(::raiz).toSet()
@@ -122,15 +126,18 @@ class SargentoBot(private val banco: List<PreguntaFrecuente> = FaqRepository.obt
         }
     }
 
+    // true si el usuario solo saludo
     private fun esPresentacion(t: List<String>): Boolean {
         val texto = t.joinToString(" ")
         return "quien eres" in texto || "que eres" in texto || "como te llamas" in texto ||
             "tu nombre" in texto || t == listOf("sargento")
     }
 
+    // Separa el texto en palabras simples (sin tildes ni mayusculas)
     private fun tokens(texto: String): List<String> =
         FaqRepository.normalizar(texto).split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }
 
+    // Primeras 5 letras: asi "metodo" y "metodologia" coinciden
     private fun raiz(palabra: String) = palabra.take(5)
 
     companion object {

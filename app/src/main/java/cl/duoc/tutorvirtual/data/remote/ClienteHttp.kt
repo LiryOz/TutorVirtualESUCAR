@@ -12,17 +12,18 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 /**
- * Se ejecuta en CADA petición al backend y hace dos cosas:
- *  1. Cambia la dirección por la del notebook que el usuario guardó (ej: http://192.168.1.50:8080/).
- *     Así, si cambias de red WiFi, solo cambias la IP en la app, sin volver a compilar.
+ * Se ejecuta en CADA peticion al backend y hace dos cosas:
+ *  1. Cambia la direccion por la del notebook que el usuario guardo (ej: http://192.168.1.50:8080/).
+ *     Asi, si cambias de red WiFi, solo cambias la IP en la app, sin volver a compilar.
  *  2. Agrega el token: "Authorization: Bearer <token>".
- * Si el backend responde 401 a una petición que llevaba token, la sesión venció → [alExpirar].
+ * Si el backend responde 401 a una peticion que llevaba token, la sesion vencio → [alExpirar].
  */
 class InterceptorBackend(
     private val obtenerServidor: suspend () -> String,
     private val obtenerToken: suspend () -> String?,
     private val alExpirar: suspend () -> Unit
 ) : Interceptor {
+    // Se ejecuta en cada llamada: agrega el token y revisa el 401
     override fun intercept(chain: Interceptor.Chain): Response {
         // Los interceptores corren en un hilo secundario de OkHttp, por eso se puede usar runBlocking
         val servidor = runBlocking { obtenerServidor() }.toHttpUrlOrNull()
@@ -50,26 +51,27 @@ class InterceptorBackend(
 /** Crea los clientes Retrofit: uno para nuestro backend y otro para la API externa de feriados. */
 object ClienteHttp {
 
-    /** Dirección inicial del backend (gradle.properties). Después se cambia desde la pantalla de login. */
+    /** Direccion inicial del backend (gradle.properties). Despues se cambia desde la pantalla de login. */
     val SERVIDOR_POR_DEFECTO: String = BuildConfig.API_BASE_URL
 
+    // Arma Retrofit con la direccion del backend
     fun crearTutorApi(interceptor: InterceptorBackend): TutorApi {
         val cliente = OkHttpClient.Builder()
             .addInterceptor(interceptor)
-            // En Logcat (filtro "okhttp") se ven las peticiones: útil para mostrar que la app llama al backend
+            // En Logcat (filtro "okhttp") se ven las peticiones: util para mostrar que la app llama al backend
             .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .build()
         return Retrofit.Builder()
-            .baseUrl(SERVIDOR_POR_DEFECTO)        // se reemplaza en cada petición por el interceptor
+            .baseUrl(SERVIDOR_POR_DEFECTO)        // se reemplaza en cada peticion por el interceptor
             .client(cliente)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(TutorApi::class.java)
     }
 
-    /** API externa pública: no lleva token ni usa la IP del notebook. */
+    /** API externa publica: no lleva token ni usa la IP del notebook. */
     fun crearFeriadosApi(): FeriadosApi {
         val cliente = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)

@@ -20,7 +20,7 @@ import cl.duoc.tutorvirtual.R
 /**
  * Imagen del Sargento (pestaña de la barra, chat y burbujas).
  * Archivo: res/drawable-nodpi/sargento.png (reducido a 384 px para que el chat sea fluido;
- * el original está en app/src/main/sargento-original.png).
+ * el original esta en app/src/main/sargento-original.png).
  */
 val LogoSargento: Int = R.drawable.sargento
 
@@ -41,7 +41,7 @@ fun AvatarSargento(
             painterResource(LogoSargento),
             contentDescription = "Sargento",
             contentScale = ContentScale.Crop,
-            // La imagen trae un borde gris fuera del círculo: se amplía un poco para recortarlo
+            // La imagen trae un borde gris fuera del circulo: se amplia un poco para recortarlo
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }
         )
     }

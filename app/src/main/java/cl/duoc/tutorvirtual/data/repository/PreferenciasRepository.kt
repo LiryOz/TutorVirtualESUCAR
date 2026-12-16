@@ -14,19 +14,20 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * DataStore (2.4.1): sesión (token JWT + copia del perfil), dirección del servidor, foto y ajustes.
- * El perfil "oficial" vive en el backend; aquí se guarda una copia para usar la app sin red.
+ * DataStore (2.4.1): sesion (token JWT + copia del perfil), direccion del servidor, foto y ajustes.
+ * El perfil "oficial" vive en el backend; aqui se guarda una copia para usar la app sin red.
  */
 class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
 
     val token: Flow<String?> = dataStore.data.map { it[Claves.TOKEN] }.distinctUntilChanged()
 
-    /** Dirección del backend. Si nunca se configuró, se usa la de gradle.properties. */
+    /** Direccion del backend. Si nunca se configuro, se usa la de gradle.properties. */
     val servidor: Flow<String> = dataStore.data
         .map { it[Claves.SERVIDOR] ?: ClienteHttp.SERVIDOR_POR_DEFECTO }
         .distinctUntilChanged()
 
-    val tareasInicialesCargadas: Flow<Boolean> = dataStore.data.map { it[Claves.TAREAS_INICIALES] ?: false }
+    // true si ya se dejaron los PDF de ejemplo en los hitos
+    val materialInicialCargado: Flow<Boolean> = dataStore.data.map { it[Claves.MATERIAL_INICIAL] ?: false }
 
     val perfil: Flow<Perfil> = dataStore.data.map { p ->
         Perfil(
@@ -50,7 +51,7 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
 
     val esProfesor: Flow<Boolean> = perfil.map { it.rol.puedeAprobarHitos }
 
-    /** Guarda el token y los datos del usuario después de iniciar sesión o registrarse. */
+    /** Guarda el token y los datos del usuario despues de iniciar sesion o registrarse. */
     suspend fun guardarSesion(token: String, perfil: Perfil) {
         dataStore.edit { p ->
             p[Claves.TOKEN] = token
@@ -72,26 +73,32 @@ class PreferenciasRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
+    // Guarda la direccion del backend
     suspend fun guardarServidor(url: String) {
         dataStore.edit { it[Claves.SERVIDOR] = url }
     }
 
-    suspend fun marcarTareasInicialesCargadas() {
-        dataStore.edit { it[Claves.TAREAS_INICIALES] = true }
+    // Recuerda que ya se dejaron los PDF de ejemplo
+    suspend fun marcarMaterialInicialCargado() {
+        dataStore.edit { it[Claves.MATERIAL_INICIAL] = true }
     }
 
+    // Guarda o borra la ruta de la foto de perfil
     suspend fun guardarFoto(ruta: String?) {
         dataStore.edit { p -> if (ruta == null) p.remove(Claves.FOTO) else p[Claves.FOTO] = ruta }
     }
 
+    // Guarda si se quieren notificaciones
     suspend fun cambiarRecordatorios(activo: Boolean) {
         dataStore.edit { it[Claves.RECORDATORIOS] = activo }
     }
 
+    // Guarda si se quiere texto grande
     suspend fun cambiarTextoGrande(activo: Boolean) {
         dataStore.edit { it[Claves.TEXTO_GRANDE] = activo }
     }
 
+    // Copia cada dato del perfil a DataStore
     private fun escribirPerfil(p: androidx.datastore.preferences.core.MutablePreferences, perfil: Perfil) {
         p[Claves.USUARIO_ID] = perfil.id
         p[Claves.NOMBRE] = perfil.nombre

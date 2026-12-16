@@ -15,8 +15,8 @@ enum class EstadoHito(val etiqueta: String) {
 }
 
 /**
- * Hito / entrega del trabajo de título (caso 3.2:
- * título, descripción, formato requerido y fecha límite).
+ * Hito / entrega del trabajo de titulo (caso 3.2:
+ * titulo, descripcion, formato requerido y fecha limite).
  * Es el modelo que usa la app; Room guarda una copia como HitoEntity.
  */
 data class Hito(
@@ -28,20 +28,21 @@ data class Hito(
     val estado: EstadoHito = EstadoHito.POR_INICIAR,
     val fotoEvidencia: String? = null      // ruta de la foto tomada o elegida (Etapa 8)
 ) {
-    /** Días que faltan para la fecha límite (negativo = ya pasó). */
+    /** Dias que faltan para la fecha limite (negativo = ya paso). */
     fun diasRestantes(hoy: LocalDate): Long = ChronoUnit.DAYS.between(hoy, fechaLimite)
 
+    // true si ya paso la fecha y no se entrego
     fun estaVencido(hoy: LocalDate): Boolean =
         !estado.estaTerminado && fechaLimite.isBefore(hoy)
 
-    /** Vence hoy o dentro de [dias] días y aún no se envía. */
+    /** Vence hoy o dentro de [dias] dias y aun no se envia. */
     fun estaPorVencer(hoy: LocalDate, dias: Long = 3): Boolean =
         !estado.estaTerminado && diasRestantes(hoy) in 0..dias
 }
 
 /**
  * Regla de negocio de las alertas: se avisa de los hitos vencidos o que vencen
- * en 3 días o menos, ordenados por fecha. La usan la pantalla de inicio y las notificaciones.
+ * en 3 dias o menos, ordenados por fecha. La usan la pantalla de inicio y las notificaciones.
  */
 fun hitosQueRequierenAviso(hitos: List<Hito>, hoy: LocalDate): List<Hito> =
     hitos.filter { it.estaVencido(hoy) || it.estaPorVencer(hoy) }
