@@ -210,9 +210,9 @@ app/src/main/java/cl/duoc/tutorvirtual/
 - Commits por integrante: https://github.com/LiryOz/TutorVirtualESUCAR/commits
 - Planificación en Trello: https://trello.com/invite/b/6b20b316acd416accc1aea43/ATTIc9f194bcf9811a46e3ba9c1dcf4db6c2A8FA4144/aplicacion-tutorvirtualesucar
 
-## Notas
+Descargar usando QR:
+<img width="1024" height="1024" alt="openqr-url-1797457958319" src="https://github.com/user-attachments/assets/dc1fe1db-f292-4227-8fb4-0ddc536954e2" />
 
-- El contenido de la guía, las preguntas frecuentes y las pautas es de ejemplo; debe reemplazarse por el material
-  autorizado de ESUCAR (`GuiaRepository.kt` y `FaqRepository.kt`).
-- Los hitos, su material y sus comentarios se guardan en el teléfono (Room): se ven en el mismo dispositivo.
-  Los avisos masivos, en cambio, están en el backend y llegan a todos los celulares.
+Ver video promocional: https://drive.google.com/file/d/1OXP3oQp11nBaZ5oVWAMHOVqI22a3-4yW/view?usp=sharing
+
+<img width="1024" height="1024" alt="openqr-url-1797458394237" src="https://github.com/user-attachments/assets/833f3506-d8b7-47fc-af46-d8852cc84dc5" />
