@@ -7,6 +7,13 @@ notebook; el celular llega a él por la **misma red WiFi**.
 Proyecto de la **Evaluación Final Transversal (EFT)** de DSY1105 – Desarrollo de Aplicaciones Móviles (Duoc UC).
 Descargar el APK: https://github.com/LiryOz/TutorVirtualESUCAR/raw/production-render/apk/TutorVirtualESUCAR-release.apk
 
+Descargar usando QR:
+<img width="1024" height="1024" alt="openqr-url-1797457958319" src="https://github.com/user-attachments/assets/dc1fe1db-f292-4227-8fb4-0ddc536954e2" />
+
+Ver video promocional: https://drive.google.com/file/d/1OXP3oQp11nBaZ5oVWAMHOVqI22a3-4yW/view?usp=sharing
+
+<img width="1024" height="1024" alt="openqr-url-1797458394237" src="https://github.com/user-attachments/assets/833f3506-d8b7-47fc-af46-d8852cc84dc5" />
+
 ## Equipo
 
 | Integrante | GitHub |
