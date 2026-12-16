@@ -5,6 +5,7 @@ de la Escuela de Suboficiales de Carabineros (ESUCAR). Se conecta a un **backend
 notebook; el celular llega a él por la **misma red WiFi**.
 
 Proyecto de la **Evaluación Final Transversal (EFT)** de DSY1105 – Desarrollo de Aplicaciones Móviles (Duoc UC).
+Descargar el APK: https://github.com/LiryOz/TutorVirtualESUCAR/raw/production-render/apk/TutorVirtualESUCAR-release.apk
 
 ## Equipo
 
