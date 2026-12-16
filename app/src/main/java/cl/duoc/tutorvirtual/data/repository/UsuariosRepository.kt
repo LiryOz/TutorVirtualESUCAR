@@ -19,16 +19,23 @@ data class DatosNuevoUsuario(
     val profesorGuia: String
 )
 
-/** Administración de usuarios (solo ADMIN; el backend también lo verifica). */
+/** Administracion de usuarios (solo ADMIN; el backend tambien lo verifica). */
 interface UsuariosRepository {
+    // Todos los usuarios
     suspend fun listar(): List<UsuarioResumen>
+    // Crea un usuario
     suspend fun crear(datos: DatosNuevoUsuario): UsuarioResumen
+    // Cambia el rol de un usuario
     suspend fun cambiarRol(id: Long, rol: Rol): UsuarioResumen
+    // Borra un usuario
     suspend fun eliminar(id: Long)
 }
 
+// Version real: llama al backend
 class UsuariosRepositoryRemoto(private val api: TutorApi) : UsuariosRepository {
+    // GET /usuarios
     override suspend fun listar() = llamarApi { api.listarUsuarios() }.map { it.aResumen() }
+    // POST /usuarios
     override suspend fun crear(datos: DatosNuevoUsuario): UsuarioResumen {
         val esEstudiante = datos.rol == Rol.Estudiante
         val cuerpo = CrearUsuarioRequest(
@@ -37,13 +44,15 @@ class UsuariosRepositoryRemoto(private val api: TutorApi) : UsuariosRepository {
             correo = datos.correo.trim().lowercase(),
             password = datos.password,
             rol = datos.rol.codigo,
-            // Asignatura y profesor guía solo viajan si es estudiante
+            // Asignatura y profesor guia solo viajan si es estudiante
             asignatura = if (esEstudiante) datos.asignatura?.name else null,
             profesorGuia = if (esEstudiante) datos.profesorGuia.trim() else null
         )
         return llamarApi { api.crearUsuario(cuerpo) }.aResumen()
     }
+    // PUT /usuarios/{id}/rol
     override suspend fun cambiarRol(id: Long, rol: Rol) =
         llamarApi { api.cambiarRol(id, CambiarRolRequest(rol.codigo)) }.aResumen()
+    // DELETE /usuarios/{id}
     override suspend fun eliminar(id: Long) { llamarApi { api.eliminarUsuario(id) } }
 }

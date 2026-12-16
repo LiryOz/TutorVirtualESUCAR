@@ -1,9 +1,7 @@
 package cl.duoc.tutorvirtual.data.model
 
-import java.time.LocalDate
-
 /**
- * Formato del material adjunto. Cada tipo decide cómo se abre (polimorfismo):
+ * Formato de un archivo adjunto. Cada tipo decide como se abre (polimorfismo):
  * PDF e imagen se ven DENTRO de la app en modo solo lectura; Word se abre en un
  * visor externo con permiso de solo lectura.
  */
@@ -13,9 +11,10 @@ enum class TipoAdjunto(val etiqueta: String, val seVeDentroDeLaApp: Boolean) {
     IMAGEN("Imagen", true);
 
     companion object {
+        // Convierte el texto guardado en Room ("PDF") en el valor del enum
         fun desdeCodigo(codigo: String?): TipoAdjunto = entries.find { it.name == codigo } ?: PDF
 
-        /** Tipos que el docente puede elegir en el selector de archivos. */
+        /** Tipos que se pueden elegir en el selector de archivos. */
         val MIME_PERMITIDOS = arrayOf(
             "application/pdf",
             "application/msword",
@@ -25,14 +24,18 @@ enum class TipoAdjunto(val etiqueta: String, val seVeDentroDeLaApp: Boolean) {
     }
 }
 
-/** Archivo de material. [ruta] = dónde está guardado DENTRO del celular (carpeta privada de la app). */
+/**
+ * Archivo guardado en el celular: material del profesor en un hito o archivo de un comentario.
+ * [ruta] = donde esta el archivo DENTRO del celular (carpeta privada de la app).
+ */
 data class Adjunto(
     val id: Long,
     val nombreArchivo: String,
     val tipoMime: String,
     val tipo: TipoAdjunto,
     val tamanoBytes: Long,
-    val ruta: String = ""
+    val ruta: String = "",
+    val autorNombre: String = ""      // quien lo subio (solo se usa en el material del hito)
 ) {
     /** "1,2 MB", "350 KB"... */
     val tamanoLegible: String
@@ -42,26 +45,3 @@ data class Adjunto(
             else -> "$tamanoBytes B"
         }
 }
-
-/**
- * Tarea publicada por un docente para una asignatura, con su material adjunto.
- * Se guarda en Room (en el celular). [autorCorreo] identifica a quién la publicó.
- */
-data class Tarea(
-    val id: Long,
-    val titulo: String,
-    val descripcion: String,
-    val asignatura: Asignatura,
-    val fechaEntrega: LocalDate?,
-    val autorCorreo: String,
-    val autorNombre: String,
-    val adjuntos: List<Adjunto> = emptyList()
-)
-
-/** Usuario visto por el administrador. */
-data class UsuarioResumen(
-    val id: Long,
-    val nombre: String,
-    val correo: String,
-    val rol: Rol
-)

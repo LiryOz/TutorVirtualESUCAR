@@ -34,7 +34,7 @@ import cl.duoc.tutorvirtual.data.model.CategoriaFaq
 import cl.duoc.tutorvirtual.ui.components.TarjetaExpandible
 import cl.duoc.tutorvirtual.viewmodel.FaqViewModel
 
-/** Buscador de preguntas frecuentes con filtro por categoría. */
+/** Buscador de preguntas frecuentes con filtro por categoria. */
 @Composable
 fun FaqScreen(viewModel: FaqViewModel = viewModel()) {
     val estado by viewModel.estado.collectAsState()
@@ -64,7 +64,7 @@ fun FaqScreen(viewModel: FaqViewModel = viewModel()) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier.fillMaxWidth()
                 )
-                // Filtro por categoría (chips que se pueden marcar/desmarcar)
+                // Filtro por categoria (chips que se pueden marcar/desmarcar)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)

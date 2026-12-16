@@ -26,14 +26,15 @@ data class HitosUiState(
     val hitos: List<Hito> = emptyList(),
     val hoy: LocalDate = LocalDate.now(),
     val puedeModificar: Boolean = true,     // false para el rol Visita
-    val conversaciones: Map<Long, ResumenConversacion> = emptyMap()   // hitoId -> comentarios
+    val conversaciones: Map<Long, ResumenConversacion> = emptyMap(),  // hitoId -> comentarios
+    val material: Map<Long, Int> = emptyMap()                          // hitoId -> cantidad de archivos
 ) {
     val terminados: Int get() = hitos.count { it.estado.estaTerminado }
 
     /** Avance entre 0 y 1 (hitos enviados o aprobados / total). */
     val progreso: Float get() = if (hitos.isEmpty()) 0f else terminados.toFloat() / hitos.size
 
-    /** El hito pendiente más cercano a vencer (para la pantalla de inicio). */
+    /** El hito pendiente mas cercano a vencer (para la pantalla de inicio). */
     val proximoHito: Hito? get() = hitos.filter { !it.estado.estaTerminado }.minByOrNull { it.fechaLimite }
 }
 
@@ -44,19 +45,24 @@ data class HitosUiState(
 class HitosViewModel(
     private val repositorio: HitoRepository,
     perfil: Flow<Perfil> = flowOf(Perfil()),
-    conversaciones: Flow<Map<Long, ResumenConversacion>> = flowOf(emptyMap())
+    conversaciones: Flow<Map<Long, ResumenConversacion>> = flowOf(emptyMap()),
+    material: Flow<Map<Long, Int>> = flowOf(emptyMap())
 ) : ViewModel() {
 
+    // Se junta la tabla de hitos con el perfil, los comentarios y el material de cada hito
     val estado: StateFlow<HitosUiState> =
-        combine(repositorio.observarHitos(), perfil, conversaciones) { hitos, p, conv ->
-            HitosUiState(cargando = false, hitos = hitos, hoy = LocalDate.now(), puedeModificar = p.rol.puedeModificarDatos, conversaciones = conv)
+        combine(repositorio.observarHitos(), perfil, conversaciones, material) { hitos, p, conv, mat ->
+            HitosUiState(
+                cargando = false, hitos = hitos, hoy = LocalDate.now(),
+                puedeModificar = p.rol.puedeModificarDatos, conversaciones = conv, material = mat
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HitosUiState())
 
     private var ultimoEliminado: Hito? = null
 
     /**
      * Checklist: marcar = "Enviado", desmarcar = "En desarrollo".
-     * Un hito "Aprobado" no se puede desmarcar desde aquí.
+     * Un hito "Aprobado" no se puede desmarcar desde aqui.
      */
     fun marcarEntregado(hito: Hito, entregado: Boolean) {
         if (hito.estado == EstadoHito.APROBADO) return
@@ -65,6 +71,7 @@ class HitosViewModel(
         }
     }
 
+    // Borra el hito y lo recuerda para poder deshacer
     fun eliminar(hito: Hito) {
         viewModelScope.launch {
             repositorio.eliminar(hito)
@@ -72,6 +79,7 @@ class HitosViewModel(
         }
     }
 
+    // Boton Deshacer: vuelve a guardar el ultimo hito borrado
     fun deshacerEliminar() {
         val hito = ultimoEliminado ?: return
         viewModelScope.launch {
@@ -81,14 +89,15 @@ class HitosViewModel(
     }
 
     companion object {
-        /** Fábrica: le entrega al ViewModel el repositorio desde TutorApp. */
+        /** Fabrica: le entrega al ViewModel el repositorio desde TutorApp. */
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TutorApp
                 HitosViewModel(
                     app.contenedor.hitoRepository,
                     app.contenedor.preferencias.perfil,
-                    app.contenedor.comentarioRepository.observarResumen()
+                    app.contenedor.comentarioRepository.observarResumen(),
+                    app.contenedor.materialRepository.observarConteo()
                 )
             }
         }

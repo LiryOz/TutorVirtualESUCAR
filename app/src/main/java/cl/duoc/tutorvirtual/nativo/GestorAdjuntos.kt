@@ -11,13 +11,13 @@ import cl.duoc.tutorvirtual.data.repository.ArchivoNuevo
 import java.io.File
 
 /**
- * Archivos del material de las tareas (recurso nativo: almacenamiento / selector de documentos).
+ * Archivos del material de los hitos y de los comentarios (recurso nativo: almacenamiento / selector de documentos).
  * Los archivos quedan en la carpeta privada de la app (filesDir/material).
  */
 object GestorAdjuntos {
 
     /**
-     * Lee el archivo que el docente eligió con el selector del sistema (Storage Access Framework).
+     * Lee el archivo que el docente eligio con el selector del sistema (Storage Access Framework).
      * No requiere permisos de almacenamiento: el sistema entrega acceso solo a ese archivo.
      */
     fun leer(context: Context, uri: Uri): ArchivoNuevo? = try {
@@ -35,7 +35,7 @@ object GestorAdjuntos {
         null
     }
 
-    /** Foto tomada con la cámara (archivo en la carpeta privada de fotos). */
+    /** Foto tomada con la camara (archivo en la carpeta privada de fotos). */
     fun leerFoto(ruta: String): ArchivoNuevo? = try {
         val archivo = File(ruta)
         ArchivoNuevo("foto_${System.currentTimeMillis()}.jpg", "image/jpeg", archivo.readBytes())

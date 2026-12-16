@@ -25,7 +25,7 @@ import org.junit.Test
 
 /**
  * DataStore EN MEMORIA para las pruebas: se comporta igual que el real, pero sin archivos.
- * Así las pruebas son rápidas y no dependen del disco (en Windows el antivirus a veces bloquea los archivos).
+ * Asi las pruebas son rapidas y no dependen del disco (en Windows el antivirus a veces bloquea los archivos).
  */
 class DataStoreEnMemoria : DataStore<Preferences> {
     private val estado = MutableStateFlow(emptyPreferences())
@@ -63,7 +63,7 @@ class PreferenciasRepositoryTest : ConDataStore() {
         preferencias.cerrarSesion()
         assertNull(preferencias.token.first())
         assertEquals("", preferencias.perfil.first().nombre)
-        // La foto y los ajustes NO se borran al cerrar sesión
+        // La foto y los ajustes NO se borran al cerrar sesion
         assertEquals("/fotos/a.jpg", preferencias.perfil.first().foto)
         assertTrue(preferencias.ajustes.first().textoGrande)
         assertFalse(preferencias.ajustes.first().recordatorios)
@@ -82,7 +82,7 @@ class PerfilViewModelTest : ConDataStore() {
         assertEquals("Ana Estudiante", vm.estado.value.nombre)
         assertFalse(vm.estado.value.cargando)
 
-        vm.onRutChange("12345678-9")                 // dígito verificador malo
+        vm.onRutChange("12345678-9")                 // digito verificador malo
         vm.guardar()
         assertNotNull(vm.estado.value.errores.rut)
 

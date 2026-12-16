@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Se ejecuta una vez al abrir la app:
- *  1. Si los recordatorios están activos (ajuste en DataStore)...
+ *  1. Si los recordatorios estan activos (ajuste en DataStore)...
  *  2. ...pide el permiso de notificaciones si falta (Android 13+)...
  *  3. ...y muestra un aviso si hay hitos por vencer (datos de Room).
  * No dibuja nada en pantalla.
@@ -32,6 +32,7 @@ fun RevisarRecordatoriosAlIniciar() {
     // rememberSaveable: al girar la pantalla no se vuelve a revisar ni a pedir permiso
     var yaRevisado by rememberSaveable { mutableStateOf(false) }
 
+    // Busca hitos por vencer y muestra la notificacion
     fun revisar() {
         scope.launch {
             val hitos = contenedor.hitoRepository.observarHitos().first()

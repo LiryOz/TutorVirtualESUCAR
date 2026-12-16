@@ -26,6 +26,7 @@ fun colorDeCategoria(c: CategoriaEvento): Color = when (c) {
 /** Color de los feriados nacionales (API externa). */
 val ColorFeriado = Color(0xFFC2185B)
 
+// Etiqueta de color con el nombre del tipo de actividad
 @Composable
 fun ChipCategoria(c: CategoriaEvento, modifier: Modifier = Modifier) {
     Surface(color = colorDeCategoria(c), contentColor = Color.White, shape = RoundedCornerShape(50), modifier = modifier) {
@@ -33,6 +34,7 @@ fun ChipCategoria(c: CategoriaEvento, modifier: Modifier = Modifier) {
     }
 }
 
+// Puntito de color bajo el dia del calendario
 @Composable
 fun Punto(color: Color, modifier: Modifier = Modifier) {
     Box(modifier.padding(1.dp).background(color, RoundedCornerShape(50)).padding(3.dp))

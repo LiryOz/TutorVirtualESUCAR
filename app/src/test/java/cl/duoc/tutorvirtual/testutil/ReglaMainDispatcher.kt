@@ -21,7 +21,7 @@ class ReglaMainDispatcher(val dispatcher: TestDispatcher = UnconfinedTestDispatc
 }
 
 /**
- * Empieza a observar un StateFlow durante la prueba (como lo haría la pantalla).
+ * Empieza a observar un StateFlow durante la prueba (como lo haria la pantalla).
  * Sin esto, los StateFlow con WhileSubscribed no calculan su valor.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

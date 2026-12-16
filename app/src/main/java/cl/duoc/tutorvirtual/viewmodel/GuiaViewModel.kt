@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * ViewModel de la guía: entrega las etapas a la pantalla.
- * La pantalla no sabe de dónde vienen los datos; solo observa [etapas].
+ * ViewModel de la guia: entrega las etapas a la pantalla.
+ * La pantalla no sabe de donde vienen los datos; solo observa [etapas].
  */
 class GuiaViewModel(
     private val repositorio: GuiaRepository = GuiaRepository
@@ -20,5 +20,6 @@ class GuiaViewModel(
 
     val totalEtapas: Int get() = _etapas.value.size
 
+    // Devuelve una etapa por su numero
     fun etapa(id: Int): EtapaMetodologica? = repositorio.obtenerEtapa(id)
 }

@@ -92,6 +92,7 @@ private val ES = Locale.forLanguageTag("es-CL")
 private val formatoDia = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", ES)
 private val formatoCorto = DateTimeFormatter.ofPattern("dd-MM")
 
+// "Diciembre 2026" a partir del mes
 fun nombreMes(mes: YearMonth): String =
     mes.month.getDisplayName(TextStyle.FULL, ES).replaceFirstChar { it.uppercase() } + " " + mes.year
 
@@ -101,7 +102,7 @@ fun rangoEvento(e: EventoCalendario): String =
     else "${e.fechaInicio.format(formatoCorto)} al ${e.fechaFin.format(formatoFecha)}"
 
 /**
- * Calendario académico ESUCAR 2026 dibujado como grilla mensual.
+ * Calendario academico ESUCAR 2026 dibujado como grilla mensual.
  * Estudiante: solo consulta. Docentes: crean, editan y eliminan actividades.
  */
 @Composable
@@ -122,7 +123,7 @@ fun CalendarioScreen(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            // Solo los roles docentes ven el botón (polimorfismo de Rol)
+            // Solo los roles docentes ven el boton (polimorfismo de Rol)
             if (estado.puedeEditar) {
                 ExtendedFloatingActionButton(
                     onClick = { nuevaActividad(estado.seleccionado) },
@@ -150,9 +151,9 @@ fun CalendarioScreen(
             item {
                 GrillaMes(estado, viewModel::seleccionar, viewModel::mesAnterior, viewModel::mesSiguiente)
             }
-            item { Leyenda(estado.avisoFeriados) }
+            item { Leyenda(estado.filtro, estado.avisoFeriados, viewModel::filtrar) }
 
-            // ---------- Día seleccionado ----------
+            // ---------- Dia seleccionado ----------
             item {
                 Text(
                     estado.seleccionado.format(formatoDia).replaceFirstChar { it.uppercase() },
@@ -183,7 +184,8 @@ fun CalendarioScreen(
 
             // ---------- Todo el mes ----------
             item {
-                Text("Actividades de ${nombreMes(estado.mes)} (${estado.eventosDelMes.size})",
+                val tipo = estado.filtro?.let { " · ${it.etiqueta}" }.orEmpty()
+                Text("Actividades de ${nombreMes(estado.mes)}$tipo (${estado.eventosDelMes.size})",
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.fillMaxWidth().widthIn(max = 700.dp).padding(top = 12.dp))
             }
@@ -207,6 +209,7 @@ fun CalendarioScreen(
     }
 }
 
+// Fila de arriba: flechas, nombre del mes, Hoy y sincronizar
 @Composable
 private fun CabeceraMes(
     estado: CalendarioUiState,
@@ -215,7 +218,7 @@ private fun CabeceraMes(
     hoy: () -> Unit,
     sincronizar: () -> Unit
 ) {
-    // Ícono de sincronizar que gira mientras se descargan datos (animación infinita)
+    // Icono de sincronizar que gira mientras se descargan datos (animacion infinita)
     val giro = rememberInfiniteTransition(label = "giro")
     val angulo by giro.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "angulo")
 
@@ -236,6 +239,7 @@ private fun CabeceraMes(
     }
 }
 
+// Grilla de lunes a domingo; se puede deslizar para cambiar de mes
 @Composable
 private fun GrillaMes(
     estado: CalendarioUiState,
@@ -292,6 +296,7 @@ private fun GrillaMes(
     }
 }
 
+// Un dia de la grilla con sus puntitos de colores
 @Composable
 private fun CeldaDia(fecha: LocalDate, estado: CalendarioUiState, seleccionar: (LocalDate) -> Unit) {
     val seleccionado = fecha == estado.seleccionado
@@ -334,11 +339,21 @@ private fun CeldaDia(fecha: LocalDate, estado: CalendarioUiState, seleccionar: (
     }
 }
 
+// Chips de colores: tocar uno filtra el calendario por ese tipo
 @Composable
-private fun Leyenda(aviso: String?) {
+private fun Leyenda(filtro: CategoriaEvento?, aviso: String?, filtrar: (CategoriaEvento?) -> Unit) {
     Column(Modifier.fillMaxWidth().widthIn(max = 700.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            if (filtro == null) "Toca un tipo para filtrar el calendario"
+            else "Mostrando solo: ${filtro.etiqueta} (toca de nuevo para ver todo)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            CategoriaEvento.entries.forEach { ChipCategoria(it) }
+            ChipFiltro("Todas", MaterialTheme.colorScheme.primary, filtro == null) { filtrar(null) }
+            CategoriaEvento.entries.forEach { c ->
+                ChipFiltro(c.etiqueta, colorDeCategoria(c), filtro == c) { filtrar(c) }
+            }
             Box(Modifier.clip(RoundedCornerShape(50)).background(ColorFeriado).padding(horizontal = 10.dp, vertical = 3.dp)) {
                 Text("Feriado (API)", color = Color.White, style = MaterialTheme.typography.labelMedium)
             }
@@ -349,6 +364,24 @@ private fun Leyenda(aviso: String?) {
     }
 }
 
+/** Chip de la leyenda que funciona como filtro: relleno si esta activo, contorno si no. */
+@Composable
+private fun ChipFiltro(texto: String, color: Color, activo: Boolean, alTocar: () -> Unit) {
+    val fondo by animateColorAsState(if (activo) color else Color.Transparent, label = "chipFiltro")
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(fondo)
+            .border(1.5.dp, color, RoundedCornerShape(50))
+            .clickable(onClick = alTocar)
+            .semantics { contentDescription = "Filtrar por $texto" + if (activo) ", activo" else "" }
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+    ) {
+        Text(texto, color = if (activo) Color.White else color, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+// Tarjeta de una actividad (con editar y borrar para docentes)
 @Composable
 private fun TarjetaEvento(
     e: EventoCalendario,
@@ -363,7 +396,7 @@ private fun TarjetaEvento(
         modifier = modifier.fillMaxWidth().then(if (alTocar != null) Modifier.clickable(onClick = alTocar) else Modifier)
     ) {
         Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-            // Franja de color de la categoría
+            // Franja de color de la categoria
             Box(Modifier.width(6.dp).fillMaxHeight().background(colorDeCategoria(e.categoria)))
             Column(Modifier.weight(1f).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(e.titulo, style = if (compacta) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
@@ -392,6 +425,7 @@ private fun TarjetaEvento(
 // FORMULARIO DE ACTIVIDAD (docentes)
 // =====================================================================================
 
+// Formulario para crear o editar una actividad (docentes)
 @Composable
 fun EventoFormScreen(
     eventoId: Long?,

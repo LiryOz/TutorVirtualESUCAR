@@ -43,8 +43,8 @@ import cl.duoc.tutorvirtual.ui.theme.VerdeSecundario
 val DegradadoInstitucional = listOf(VerdeSecundario, VerdeInstitucional, Color(0xFF2E9B76))
 
 /**
- * Fondo verde con degradado y "burbujas" translúcidas que flotan lentamente
- * (rememberInfiniteTransition: animación que se repite sin fin).
+ * Fondo verde con degradado y "burbujas" translucidas que flotan lentamente
+ * (rememberInfiniteTransition: animacion que se repite sin fin).
  */
 @Composable
 fun FondoAnimado(modifier: Modifier = Modifier) {
@@ -73,7 +73,7 @@ fun FondoAnimado(modifier: Modifier = Modifier) {
     }
 }
 
-/** Logo circular de la app (el mismo del ícono de Android) que "respira" suavemente. */
+/** Logo circular de la app (el mismo del icono de Android) que "respira" suavemente. */
 @Composable
 fun LogoAnimado(tamano: Dp = 132.dp, modifier: Modifier = Modifier, colorHalo: Color = Color.White) {
     val transicion = rememberInfiniteTransition(label = "logo")
@@ -84,7 +84,7 @@ fun LogoAnimado(tamano: Dp = 132.dp, modifier: Modifier = Modifier, colorHalo: C
         0.15f, 0.35f, infiniteRepeatable(tween(1_600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "halo"
     )
     Box(modifier.size(tamano * 1.3f), contentAlignment = Alignment.Center) {
-        // Halo que late detrás del logo
+        // Halo que late detras del logo
         Box(
             Modifier.size(tamano * 1.25f).scale(escala).clip(CircleShape)
                 .background(colorHalo.copy(alpha = halo))
@@ -105,7 +105,7 @@ fun LogoAnimado(tamano: Dp = 132.dp, modifier: Modifier = Modifier, colorHalo: C
 }
 
 /**
- * Hace aparecer su contenido deslizándose desde abajo, con un retraso según [indice]
+ * Hace aparecer su contenido deslizandose desde abajo, con un retraso segun [indice]
  * (efecto "escalonado": las tarjetas entran una tras otra).
  */
 @Composable

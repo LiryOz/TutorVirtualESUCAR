@@ -30,13 +30,14 @@ data class MensajeChat(
     val sinRespuesta: Boolean = false
 )
 
+// Estado del chat con el Sargento
 data class SargentoUiState(
     val mensajes: List<MensajeChat> = emptyList(),
     val texto: String = "",
     val escribiendo: Boolean = false      // muestra los "tres puntitos" mientras el Sargento responde
 )
 
-/** Chat con el Sargento. Todo ocurre en el teléfono: funciona sin conexión. */
+/** Chat con el Sargento. Todo ocurre en el telefono: funciona sin conexion. */
 class SargentoViewModel(
     private val preferencias: PreferenciasRepository,
     private val bot: SargentoBot = SargentoBot()
@@ -51,6 +52,7 @@ class SargentoViewModel(
         saludar()
     }
 
+    // Primer mensaje del Sargento al abrir el chat
     private fun saludar() {
         viewModelScope.launch {
             val nombre = preferencias.perfil.first().nombre
@@ -58,8 +60,10 @@ class SargentoViewModel(
         }
     }
 
+    // Guarda lo escrito (maximo 200 letras)
     fun onTextoChange(v: String) = _estado.update { it.copy(texto = v.take(200)) }
 
+    // Envia la pregunta y agrega la respuesta del bot
     fun enviar() {
         val texto = _estado.value.texto.trim()
         if (texto.isEmpty() || _estado.value.escribiendo) return
@@ -68,25 +72,28 @@ class SargentoViewModel(
         responderCon { bot.responder(texto) }
     }
 
+    // Tocar una pregunta sugerida muestra su respuesta
     fun elegirPregunta(p: PreguntaFrecuente) {
         if (_estado.value.escribiendo) return
         agregar(MensajeChat(siguienteId++, deBot = false, texto = p.pregunta))
         responderCon { bot.responderPregunta(p) }
     }
 
+    // Tocar una categoria muestra sus preguntas
     fun elegirCategoria(c: CategoriaFaq) {
         if (_estado.value.escribiendo) return
         agregar(MensajeChat(siguienteId++, deBot = false, texto = "Muéstrame preguntas de ${c.etiqueta}"))
         responderCon { bot.preguntasDeCategoria(c) }
     }
 
-    /** Borra la conversación y el Sargento vuelve a saludar. */
+    /** Borra la conversacion y el Sargento vuelve a saludar. */
     fun reiniciar() {
         if (_estado.value.escribiendo) return
         _estado.update { SargentoUiState() }
         saludar()
     }
 
+    // Agrega un mensaje al final del chat
     private fun agregar(m: MensajeChat) = _estado.update { it.copy(mensajes = it.mensajes + m) }
 
     /** Simula que el Sargento "escribe": la pausa depende del largo de la respuesta. */

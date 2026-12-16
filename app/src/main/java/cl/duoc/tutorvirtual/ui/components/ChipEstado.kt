@@ -17,6 +17,7 @@ import cl.duoc.tutorvirtual.ui.theme.EstadoEnDesarrollo
 import cl.duoc.tutorvirtual.ui.theme.EstadoEnviado
 import cl.duoc.tutorvirtual.ui.theme.EstadoPorIniciar
 
+// Color de cada estado del hito
 fun colorDeEstado(estado: EstadoHito): Color = when (estado) {
     EstadoHito.POR_INICIAR -> EstadoPorIniciar
     EstadoHito.EN_DESARROLLO -> EstadoEnDesarrollo
@@ -27,7 +28,7 @@ fun colorDeEstado(estado: EstadoHito): Color = when (estado) {
 /**
  * Etiqueta de color con el estado del hito.
  * animateColorAsState (2.4.1): al cambiar el estado, el color pasa suavemente
- * de uno a otro, dando retroalimentación visual del cambio.
+ * de uno a otro, dando retroalimentacion visual del cambio.
  */
 @Composable
 fun ChipEstado(estado: EstadoHito, modifier: Modifier = Modifier) {

@@ -11,8 +11,8 @@ import java.time.LocalDate
 
 /**
  * Pruebas del validador de hitos. Se ejecutan en el computador (sin emulador)
- * porque HitoValidator no depende de Android: así se demuestra que la lógica
- * está separada de la interfaz.
+ * porque HitoValidator no depende de Android: asi se demuestra que la logica
+ * esta separada de la interfaz.
  */
 class HitoValidatorTest {
 

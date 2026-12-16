@@ -37,7 +37,7 @@ class ReglasNegocioTest {
     fun `se avisa de hitos vencidos o que vencen en 3 dias o menos`() {
         val hitos = listOf(hito(10), hito(3), hito(-1), hito(1, EstadoHito.APROBADO), hito(0))
         val avisos = hitosQueRequierenAviso(hitos, hoy)
-        // Ordenados por fecha: vencido (-1), hoy (0), en 3 días; no el aprobado ni el de 10 días
+        // Ordenados por fecha: vencido (-1), hoy (0), en 3 dias; no el aprobado ni el de 10 dias
         assertEquals(listOf(-1L, 0L, 3L), avisos.map { it.id })
     }
 

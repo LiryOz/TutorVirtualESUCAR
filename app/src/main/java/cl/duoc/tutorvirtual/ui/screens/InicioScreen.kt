@@ -23,6 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -47,7 +52,7 @@ import cl.duoc.tutorvirtual.ui.components.FondoAnimado
 import cl.duoc.tutorvirtual.ui.navigation.Rutas
 import cl.duoc.tutorvirtual.viewmodel.InicioViewModel
 
-/** Panel de inicio: saludo, alertas de plazos, avance, próximo hito y accesos rápidos. */
+/** Panel de inicio: saludo, avisos del profesor, alertas de plazos, avance, proximo hito y accesos rapidos. */
 @Composable
 fun InicioScreen(
     irA: (String) -> Unit,
@@ -55,12 +60,16 @@ fun InicioScreen(
     viewModel: InicioViewModel = viewModel(factory = InicioViewModel.Factory)
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Para mostrar mensajes cortos abajo (ej: "Aviso publicado")
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     if (estado.cargando) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -70,7 +79,7 @@ fun InicioScreen(
             // Las tarjetas entran una tras otra (EntradaEscalonada)
             var i = 0
 
-            // Saludo (jerarquía visual: lo más importante arriba y más grande)
+            // Saludo (jerarquia visual: lo mas importante arriba y mas grande)
             EntradaEscalonada(i++) {
                 Encabezado(
                     nombre = estado.perfil.nombre.split(" ").firstOrNull().orEmpty(),
@@ -81,6 +90,11 @@ fun InicioScreen(
                         else -> "Tu tutor para Trabajo de Título I, II y III."
                     }
                 )
+            }
+
+            // Avisos masivos del profesor: van arriba para que el estudiante los vea primero
+            EntradaEscalonada(i++) {
+                SeccionAvisos(avisar = { texto -> scope.launch { snackbar.showSnackbar(texto) } })
             }
 
             if (!estado.perfil.estaCompleto) {
@@ -95,7 +109,7 @@ fun InicioScreen(
                 }
             }
 
-            // Alertas de plazo: aparecen con animación solo si hay hitos urgentes
+            // Alertas de plazo: aparecen con animacion solo si hay hitos urgentes
             AnimatedVisibility(
                 visible = estado.alertas.isNotEmpty(),
                 enter = expandVertically() + fadeIn()
@@ -139,7 +153,7 @@ fun InicioScreen(
                 }
             }
 
-            // Próximas actividades del calendario académico (caché local de Room)
+            // Proximas actividades del calendario academico (cache local de Room)
             if (estado.proximosEventos.isNotEmpty()) {
                 EntradaEscalonada(i++) {
                 Card(onClick = { irA(Rutas.CALENDARIO) }, modifier = Modifier.fillMaxWidth()) {
@@ -162,7 +176,7 @@ fun InicioScreen(
             EntradaEscalonada(i++) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Accesos rápidos", style = MaterialTheme.typography.titleMedium)
-                    AccesoRapido("Tareas y material", "De mis asignaturas", R.drawable.ic_tarea) { irA(Rutas.TAREAS) }
+                    AccesoRapido("Mis hitos", "Material del profesor y conversación", R.drawable.ic_hito) { irA(Rutas.HITOS) }
                     AccesoRapido("Calendario académico 2026", "Actividades y feriados", R.drawable.ic_calendario) { irA(Rutas.CALENDARIO) }
                     AccesoRapido("Guía metodológica", "Paso a paso de tu tesis", R.drawable.ic_guia) { irA(Rutas.GUIA) }
                     AccesoRapido("Preguntarle al Sargento", "Tu perro guía resuelve tus dudas", R.drawable.ic_ayuda) { irA(Rutas.FAQ) }
@@ -170,6 +184,8 @@ fun InicioScreen(
                 }
             }
         }
+    }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -195,7 +211,7 @@ private fun Encabezado(nombre: String, rol: Rol, subtitulo: String) {
     }
 }
 
-/** Tarjeta de acceso rápido: ícono en un cuadro de color, título, detalle y flecha. */
+/** Tarjeta de acceso rapido: icono en un cuadro de color, titulo, detalle y flecha. */
 @Composable
 private fun AccesoRapido(titulo: String, detalle: String, icono: Int, onClick: () -> Unit) {
     Card(

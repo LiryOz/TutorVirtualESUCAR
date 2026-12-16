@@ -12,7 +12,7 @@ object ComentarioValidator {
         else -> null
     }
 
-    /** Mismas reglas de archivo que el material de las tareas: PDF, Word o imagen, hasta 10 MB. */
+    /** Mismas reglas que el material del hito: PDF, Word o imagen, hasta 10 MB. */
     fun validarArchivo(nombre: String, tamanoBytes: Long): String? =
-        TareaValidator.validarArchivo(nombre, tamanoBytes)
+        ArchivoValidator.validarArchivo(nombre, tamanoBytes)
 }

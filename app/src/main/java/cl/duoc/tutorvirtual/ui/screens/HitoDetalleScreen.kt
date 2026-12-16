@@ -1,5 +1,8 @@
 package cl.duoc.tutorvirtual.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -27,6 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
@@ -48,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +70,7 @@ import cl.duoc.tutorvirtual.data.model.Comentario
 import cl.duoc.tutorvirtual.data.model.Hito
 import cl.duoc.tutorvirtual.data.model.TipoAdjunto
 import cl.duoc.tutorvirtual.nativo.GestorAdjuntos
+import cl.duoc.tutorvirtual.nativo.GestorFotos
 import cl.duoc.tutorvirtual.ui.components.ChipEstado
 import cl.duoc.tutorvirtual.validation.ComentarioValidator
 import cl.duoc.tutorvirtual.viewmodel.HitoDetalleUiState
@@ -78,9 +85,9 @@ import java.time.format.DateTimeFormatter
 private val formatoHora: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM HH:mm")
 
 /**
- * Detalle del hito + conversación.
- *  - Estudiante: comenta avances o dudas y adjunta su archivo (PDF, Word o imagen; máx. 10 MB).
- *  - Profesor guía / administrador: responde (sus burbujas salen en verde).
+ * Detalle del hito + material del profesor + conversacion.
+ *  - Profesor guia / administrador: deja material (PDF, Word o imagen) y responde (burbujas en verde).
+ *  - Estudiante: abre el material, comenta avances o dudas y adjunta su archivo (max. 10 MB).
  *  - Visita: solo lee.
  */
 @Composable
@@ -96,11 +103,14 @@ fun HitoDetalleScreen(
     val snackbar = remember { SnackbarHostState() }
     val lista = rememberLazyListState()
     var comentarioABorrar by remember { mutableStateOf<Comentario?>(null) }
+    var materialABorrar by remember { mutableStateOf<Adjunto?>(null) }
+    // Ruta de la foto que se esta tomando (se guarda por si se gira la pantalla)
+    var fotoPendiente by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(estado.borrador.mensaje) {
         estado.borrador.mensaje?.let { snackbar.showSnackbar(it); viewModel.mensajeMostrado() }
     }
-    // Al llegar un comentario nuevo se baja hasta el final de la conversación
+    // Al llegar un comentario nuevo se baja hasta el final de la conversacion
     LaunchedEffect(estado.comentarios.size) {
         if (estado.comentarios.isNotEmpty()) lista.animateScrollToItem(estado.comentarios.size)
     }
@@ -112,6 +122,34 @@ fun HitoDetalleScreen(
         }
     }
 
+    // ---- Material del profesor: archivo del telefono ----
+    val elegirMaterial = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            viewModel.agregarMaterial(withContext(Dispatchers.IO) { GestorAdjuntos.leer(context, uri) })
+        }
+    }
+    // ---- Material del profesor: foto con la camara ----
+    val tomarFoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val ruta = fotoPendiente
+        fotoPendiente = null
+        if (ok && ruta != null) scope.launch {
+            val archivo = withContext(Dispatchers.IO) { GestorAdjuntos.leerFoto(ruta) }
+            GestorFotos.eliminar(ruta)            // la copia temporal ya no se necesita
+            viewModel.agregarMaterial(archivo)
+        } else GestorFotos.eliminar(ruta)
+    }
+    // Crea el archivo de la foto y abre la camara
+    fun abrirCamara() {
+        val archivo = GestorFotos.crearArchivo(context)
+        fotoPendiente = archivo.absolutePath
+        tomarFoto.launch(GestorFotos.uriPara(context, archivo))
+    }
+    // Se pide el permiso de camara solo si hace falta
+    val pedirCamara = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) abrirCamara() else viewModel.avisar("Sin permiso de cámara. Puedes elegir una imagen desde tus archivos.")
+    }
+
+    // PDF e imagen se ven en la app; Word se abre con otra app
     fun abrir(adjunto: Adjunto) {
         if (adjunto.tipo.seVeDentroDeLaApp) verDocumento(adjunto.ruta, adjunto.tipo, adjunto.tipoMime)
         else if (!GestorAdjuntos.abrirConOtraApp(context, File(adjunto.ruta), adjunto.tipoMime)) {
@@ -144,6 +182,18 @@ fun HitoDetalleScreen(
                         TarjetaResumenHito(hito, estado.hoy, estado.puedeEditarHito, abrirEvidencia = { abrir(it) }) {
                             editarHito(hito.id)
                         }
+                        // Material del profesor (va dentro del primer item para no mover la conversacion)
+                        SeccionMaterial(
+                            estado = estado,
+                            alAbrir = { abrir(it) },
+                            alQuitar = { materialABorrar = it },
+                            alElegirArchivo = { elegirMaterial.launch(TipoAdjunto.MIME_PERMITIDOS) },
+                            alTomarFoto = {
+                                val permiso = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                                    PackageManager.PERMISSION_GRANTED
+                                if (permiso) abrirCamara() else pedirCamara.launch(Manifest.permission.CAMERA)
+                            }
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(painterResource(R.drawable.ic_comentario), contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary)
@@ -185,6 +235,18 @@ fun HitoDetalleScreen(
         }
     }
 
+    // Confirmacion antes de quitar un archivo del material
+    materialABorrar?.let { a ->
+        AlertDialog(
+            onDismissRequest = { materialABorrar = null },
+            icon = { Icon(painterResource(R.drawable.ic_eliminar), contentDescription = null) },
+            title = { Text("¿Quitar archivo?") },
+            text = { Text("El estudiante dejará de ver \"${a.nombreArchivo}\" en este hito.") },
+            confirmButton = { TextButton(onClick = { viewModel.eliminarMaterial(a); materialABorrar = null }) { Text("Quitar") } },
+            dismissButton = { TextButton(onClick = { materialABorrar = null }) { Text("Cancelar") } }
+        )
+    }
+
     comentarioABorrar?.let { c ->
         AlertDialog(
             onDismissRequest = { comentarioABorrar = null },
@@ -197,7 +259,97 @@ fun HitoDetalleScreen(
     }
 }
 
-/** Datos del hito arriba de la conversación, con botón para editarlo. */
+/** Icono segun el formato del archivo (PDF / Word / imagen). */
+private fun iconoDe(tipo: TipoAdjunto) = when (tipo) {
+    TipoAdjunto.PDF, TipoAdjunto.WORD -> R.drawable.ic_documento
+    TipoAdjunto.IMAGEN -> R.drawable.ic_galeria
+}
+
+/**
+ * Lista de archivos que dejo el profesor en el hito.
+ * El estudiante solo los abre (modo lectura); el profesor y el admin ademas suben y quitan.
+ */
+@Composable
+private fun SeccionMaterial(
+    estado: HitoDetalleUiState,
+    alAbrir: (Adjunto) -> Unit,
+    alQuitar: (Adjunto) -> Unit,
+    alElegirArchivo: () -> Unit,
+    alTomarFoto: () -> Unit
+) {
+    // El estudiante no ve la seccion si el hito no tiene material
+    if (estado.material.isEmpty() && !estado.puedeSubirMaterial) return
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(R.drawable.ic_adjuntar), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text("Material del profesor", style = MaterialTheme.typography.titleMedium)
+            Text("(${estado.material.size})", style = MaterialTheme.typography.bodyMedium)
+        }
+        if (estado.material.isNotEmpty() && !estado.puedeSubirMaterial) {
+            Text("Toca un archivo para verlo. El material es de solo lectura.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Una fila por archivo
+        estado.material.forEach { a ->
+            FilaMaterial(a, estado.puedeSubirMaterial, alAbrir = { alAbrir(a) }, alQuitar = { alQuitar(a) })
+        }
+        // Botones para subir (solo profesor guia y administrador)
+        if (estado.puedeSubirMaterial) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Agregar material", style = MaterialTheme.typography.titleSmall)
+                    Text("PDF, Word (.doc/.docx) o imagen, máximo 10 MB.", style = MaterialTheme.typography.bodySmall)
+                    if (estado.subiendoMaterial) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            CircularProgressIndicator(Modifier.size(24.dp))
+                            Text("Guardando archivo...")
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = alElegirArchivo) {
+                                Icon(painterResource(R.drawable.ic_adjuntar), contentDescription = null, Modifier.size(18.dp))
+                                Text("Archivo", Modifier.padding(start = 6.dp))
+                            }
+                            OutlinedButton(onClick = alTomarFoto) {
+                                Icon(painterResource(R.drawable.ic_camara), contentDescription = null, Modifier.size(18.dp))
+                                Text("Foto", Modifier.padding(start = 6.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalDivider(Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Fila de un archivo: icono, nombre, tamano y (si se puede) boton para quitarlo. */
+@Composable
+private fun FilaMaterial(adjunto: Adjunto, puedeQuitar: Boolean, alAbrir: () -> Unit, alQuitar: () -> Unit) {
+    Card(onClick = alAbrir, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(iconoDe(adjunto.tipo)), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(adjunto.nombreArchivo, style = MaterialTheme.typography.titleSmall)
+                val autor = adjunto.autorNombre.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                Text("${adjunto.tipo.etiqueta} · ${adjunto.tamanoLegible}$autor", style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(painterResource(R.drawable.ic_ojo), contentDescription = "Ver ${adjunto.nombreArchivo}")
+            if (puedeQuitar) {
+                IconButton(onClick = alQuitar) {
+                    Icon(painterResource(R.drawable.ic_eliminar), contentDescription = "Quitar ${adjunto.nombreArchivo}")
+                }
+            }
+        }
+    }
+}
+
+/** Datos del hito arriba de la conversacion, con boton para editarlo. */
 @Composable
 private fun TarjetaResumenHito(
     hito: Hito,

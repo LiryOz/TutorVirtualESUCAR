@@ -30,11 +30,12 @@ import cl.duoc.tutorvirtual.viewmodel.EstadoSesion
 import cl.duoc.tutorvirtual.viewmodel.SesionViewModel
 
 /**
- * Punto de entrada. Según la sesión (token JWT guardado en DataStore):
- *  - Sin sesión → login / registro / recuperar contraseña.
- *  - Con sesión → la app completa. Si el token expira (401), vuelve solo al login.
+ * Punto de entrada. Segun la sesion (token JWT guardado en DataStore):
+ *  - Sin sesion → login / registro / recuperar contraseña.
+ *  - Con sesion → la app completa. Si el token expira (401), vuelve solo al login.
  */
 class MainActivity : ComponentActivity() {
+    // Punto de entrada: dibuja la app con Compose
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +49,7 @@ class MainActivity : ComponentActivity() {
 
             TutorVirtualESUCARTheme(textoGrande = ajustes.textoGrande) {
                 PedirPermisoRedLocal()
-                // Transición suave entre "sin sesión" y "con sesión"
+                // Transicion suave entre "sin sesion" y "con sesion"
                 AnimatedContent(
                     targetState = sesion::class,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },

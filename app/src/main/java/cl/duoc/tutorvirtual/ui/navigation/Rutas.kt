@@ -19,28 +19,24 @@ object Rutas {
     const val FAQ_LISTA = "faq/lista"      // banco de preguntas con buscador
     const val HITOS = "hitos"
     const val HITO_FORM = "hito_form?hitoId={hitoId}"
-    const val HITO_DETALLE = "hito/{hitoId}"     // detalle + conversación
+    const val HITO_DETALLE = "hito/{hitoId}"     // detalle + conversacion
     const val PERFIL = "perfil"
-    const val TAREAS = "tareas"
-    const val TAREA_DETALLE = "tarea/{tareaId}"
-    const val TAREA_FORM = "tarea_form?tareaId={tareaId}"
     const val CALENDARIO = "calendario"
     const val EVENTO_FORM = "evento_form?eventoId={eventoId}&fecha={fecha}"
     const val VISOR = "visor?ruta={ruta}&tipo={tipo}&mime={mime}"
     const val USUARIOS = "usuarios"
 
+    // Ruta del detalle de una etapa de la guia
     fun guiaDetalle(etapaId: Int) = "guia/$etapaId"
 
-    /** Detalle del hito con su conversación (comentarios). */
+    /** Detalle del hito con su conversacion (comentarios). */
     fun hitoDetalle(hitoId: Long) = "hito/$hitoId"
 
     /** Sin id = crear un hito nuevo; con id = editar uno existente. */
     fun hitoForm(hitoId: Long? = null) =
         if (hitoId == null) "hito_form" else "hito_form?hitoId=$hitoId"
 
-    fun tareaDetalle(id: Long) = "tarea/$id"
-    fun tareaForm(id: Long? = null) = if (id == null) "tarea_form" else "tarea_form?tareaId=$id"
-
+    // Ruta del formulario de actividad (con id o fecha opcional)
     fun eventoForm(id: Long? = null, fecha: LocalDate? = null): String {
         val partes = listOfNotNull(id?.let { "eventoId=$it" }, fecha?.let { "fecha=$it" })
         return if (partes.isEmpty()) "evento_form" else "evento_form?" + partes.joinToString("&")
@@ -52,8 +48,8 @@ object Rutas {
 }
 
 /**
- * Los 5 destinos de primer nivel que aparecen en la barra de navegación.
- * [esImagen] = true: el ícono es una imagen a color (el Sargento) y no se tiñe.
+ * Los 4 destinos de primer nivel que aparecen en la barra de navegacion.
+ * [esImagen] = true: el icono es una imagen a color (el Sargento) y no se tiñe.
  */
 enum class DestinoPrincipal(
     val ruta: String,
@@ -62,16 +58,16 @@ enum class DestinoPrincipal(
     val esImagen: Boolean = false
 ) {
     INICIO(Rutas.INICIO, "Inicio", R.drawable.ic_home),
-    TAREAS(Rutas.TAREAS, "Tareas", R.drawable.ic_tarea),
+    // Los hitos traen el material del profesor y la conversacion
+    HITOS(Rutas.HITOS, "Hitos", R.drawable.ic_hito),
     CALENDARIO(Rutas.CALENDARIO, "Calendario", R.drawable.ic_calendario),
     // Asistente para todos los roles (estudiante, profesor, administrador y visita)
-    FAQ(Rutas.FAQ, "Sargento", LogoSargento, esImagen = true),
-    HITOS(Rutas.HITOS, "Hitos", R.drawable.ic_hito)
-    // "Perfil", "Usuarios y roles" y "Cerrar sesión" están en el botón de la cuenta
-    // (esquina superior derecha), así la barra inferior queda más simple.
+    FAQ(Rutas.FAQ, "Sargento", LogoSargento, esImagen = true)
+    // "Perfil", "Usuarios y roles" y "Cerrar sesion" estan en el boton de la cuenta
+    // (esquina superior derecha), asi la barra inferior queda mas simple.
 }
 
-/** Título que se muestra en la TopAppBar según la ruta actual. */
+/** Titulo que se muestra en la TopAppBar segun la ruta actual. */
 fun tituloDeRuta(ruta: String?): String = when (ruta) {
     Rutas.GUIA -> "Guía metodológica"
     Rutas.GUIA_DETALLE -> "Etapa de la guía"
@@ -81,9 +77,6 @@ fun tituloDeRuta(ruta: String?): String = when (ruta) {
     Rutas.HITO_FORM -> "Hito"
     Rutas.HITO_DETALLE -> "Detalle del hito"
     Rutas.PERFIL -> "Mi perfil"
-    Rutas.TAREAS -> "Tareas y material"
-    Rutas.TAREA_DETALLE -> "Tarea"
-    Rutas.TAREA_FORM -> "Tarea"
     Rutas.CALENDARIO -> "Calendario académico 2026"
     Rutas.EVENTO_FORM -> "Actividad"
     Rutas.VISOR -> "Material"
@@ -95,9 +88,8 @@ fun tituloDeRuta(ruta: String?): String = when (ruta) {
 fun destinoPadre(ruta: String?): DestinoPrincipal? = when (ruta) {
     Rutas.GUIA, Rutas.GUIA_DETALLE -> DestinoPrincipal.INICIO
     Rutas.FAQ_LISTA -> DestinoPrincipal.FAQ
-    Rutas.HITO_FORM, Rutas.HITO_DETALLE -> DestinoPrincipal.HITOS
-    Rutas.TAREA_DETALLE, Rutas.TAREA_FORM, Rutas.VISOR -> DestinoPrincipal.TAREAS
+    Rutas.HITO_FORM, Rutas.HITO_DETALLE, Rutas.VISOR -> DestinoPrincipal.HITOS
     Rutas.EVENTO_FORM -> DestinoPrincipal.CALENDARIO
-    Rutas.PERFIL, Rutas.USUARIOS -> null   // se abren desde el menú de la cuenta
+    Rutas.PERFIL, Rutas.USUARIOS -> null   // se abren desde el menu de la cuenta
     else -> DestinoPrincipal.entries.firstOrNull { it.ruta == ruta }
 }

@@ -18,11 +18,12 @@ data class NuevoUsuarioErrores(
 
 /**
  * Reglas del formulario con el que el ADMIN crea cuentas. Reutiliza las reglas del registro
- * y del perfil; la diferencia es que el rol se elige y, según el rol, cambian los campos exigidos
- * (asignatura y profesor guía solo para estudiantes).
+ * y del perfil; la diferencia es que el rol se elige y, segun el rol, cambian los campos exigidos
+ * (asignatura y profesor guia solo para estudiantes).
  */
 object NuevoUsuarioValidator {
 
+    // Revisa todos los campos del usuario nuevo
     fun validar(
         nombre: String,
         rut: String,

@@ -30,10 +30,11 @@ class RolTest {
     fun `el estudiante solo consulta`() {
         val r = Rol.Estudiante
         assertFalse(r.puedeEditarCalendario)
-        assertFalse(r.puedePublicarTareas)
+        assertFalse(r.puedeSubirMaterial)
+        assertFalse(r.puedePublicarAvisos)
         assertFalse(r.puedeAprobarHitos)
         assertFalse(r.puedeAdministrarUsuarios)
-        assertFalse(r.puedeEditarTarea("ana@esucar.cl", "ana@esucar.cl"))
+        assertFalse(r.puedeBorrarAviso("ana@esucar.cl", "ana@esucar.cl"))
     }
 
     @Test
@@ -41,16 +42,17 @@ class RolTest {
         listOf(Rol.ProfesorGuia, Rol.Administrador).forEach { r ->
             assertTrue(r is Rol.Docente)
             assertTrue(r.puedeEditarCalendario)
-            assertTrue(r.puedePublicarTareas)
+            assertTrue(r.puedeSubirMaterial)
+            assertTrue(r.puedePublicarAvisos)
             assertTrue(r.puedeAprobarHitos)
         }
     }
 
     @Test
-    fun `profesor guia edita solo sus tareas, admin todas`() {
-        assertTrue(Rol.ProfesorGuia.puedeEditarTarea("profesor@esucar.cl", "PROFESOR@esucar.cl"))
-        assertFalse(Rol.ProfesorGuia.puedeEditarTarea("otro@esucar.cl", "profesor@esucar.cl"))
-        assertTrue(Rol.Administrador.puedeEditarTarea("otro@esucar.cl", "admin@esucar.cl"))
+    fun `profesor guia borra solo sus avisos, admin todos`() {
+        assertTrue(Rol.ProfesorGuia.puedeBorrarAviso("profesor@esucar.cl", "PROFESOR@esucar.cl"))
+        assertFalse(Rol.ProfesorGuia.puedeBorrarAviso("otro@esucar.cl", "profesor@esucar.cl"))
+        assertTrue(Rol.Administrador.puedeBorrarAviso("otro@esucar.cl", "admin@esucar.cl"))
     }
 
     @Test
@@ -58,11 +60,12 @@ class RolTest {
         val r = Rol.Visita
         assertFalse(r.puedeModificarDatos)
         assertFalse(r.puedeEditarCalendario)
-        assertFalse(r.puedePublicarTareas)
+        assertFalse(r.puedeSubirMaterial)
+        assertFalse(r.puedePublicarAvisos)
         assertFalse(r.puedeAprobarHitos)
         assertFalse(r.puedeAdministrarUsuarios)
-        assertFalse(r.puedeEditarTarea("visita@esucar.cl", "visita@esucar.cl"))
-        // Los demás roles sí pueden modificar sus datos
+        assertFalse(r.puedeBorrarAviso("visita@esucar.cl", "visita@esucar.cl"))
+        // Los demas roles si pueden modificar sus datos
         assertEquals(listOf(Rol.Visita), Rol.todos.filter { !it.puedeModificarDatos })
     }
 

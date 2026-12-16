@@ -29,11 +29,11 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.tutorvirtual.R
 
 /**
- * Tarjeta con título que se abre/cierra al tocarla.
+ * Tarjeta con titulo que se abre/cierra al tocarla.
  * Animaciones (2.4.1):
- *  - AnimatedVisibility: el contenido aparece/desaparece deslizándose.
- *  - animateFloatAsState: la flecha gira 180° para indicar si está abierta.
- * El estado "expandida" lo maneja quien la usa (patrón state hoisting).
+ *  - AnimatedVisibility: el contenido aparece/desaparece deslizandose.
+ *  - animateFloatAsState: la flecha gira 180° para indicar si esta abierta.
+ * El estado "expandida" lo maneja quien la usa (patron state hoisting).
  */
 @Composable
 fun TarjetaExpandible(

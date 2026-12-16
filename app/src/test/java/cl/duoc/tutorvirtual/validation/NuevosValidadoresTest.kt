@@ -1,6 +1,5 @@
 package cl.duoc.tutorvirtual.validation
 
-import cl.duoc.tutorvirtual.data.model.Asignatura
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -82,26 +81,33 @@ class EventoValidatorTest {
     }
 }
 
-class TareaValidatorTest {
-
-    @Test
-    fun `campos de la tarea`() {
-        assertNotNull(TareaValidator.validarTitulo("TT1"))
-        assertNull(TareaValidator.validarTitulo("Trabajo de Título I"))
-        assertNotNull(TareaValidator.validarDescripcion("corta"))
-        assertNull(TareaValidator.validarDescripcion("Leer el programa de la asignatura"))
-        assertNotNull(TareaValidator.validarAsignatura(null))
-        assertFalse(TareaValidator.validarTodo("Trabajo de Título I", "Leer el programa adjunto", Asignatura.TT1).hayErrores)
-    }
+class ArchivoValidatorTest {
 
     @Test
     fun `archivo adjunto valida tamano y formato`() {
-        assertNotNull(TareaValidator.validarArchivo("a.pdf", 0))
-        assertNotNull(TareaValidator.validarArchivo("a.pdf", TareaValidator.MAX_BYTES_ADJUNTO + 1))
-        assertNotNull(TareaValidator.validarArchivo("virus.exe", 100))
-        assertNull(TareaValidator.validarArchivo("programa.PDF", 100))
-        assertNull(TareaValidator.validarArchivo("pauta.docx", 100))
-        assertNull(TareaValidator.validarArchivo("foto.jpg", 100))
+        assertNotNull(ArchivoValidator.validarArchivo("a.pdf", 0))
+        assertNotNull(ArchivoValidator.validarArchivo("a.pdf", ArchivoValidator.MAX_BYTES + 1))
+        assertNotNull(ArchivoValidator.validarArchivo("virus.exe", 100))
+        assertNull(ArchivoValidator.validarArchivo("programa.PDF", 100))
+        assertNull(ArchivoValidator.validarArchivo("pauta.docx", 100))
+        assertNull(ArchivoValidator.validarArchivo("foto.jpg", 100))
+    }
+}
+
+class AvisoValidatorTest {
+
+    @Test
+    fun `titulo y mensaje del aviso`() {
+        assertNotNull(AvisoValidator.validarTitulo(""))
+        assertNotNull(AvisoValidator.validarTitulo("Hola"))                       // muy corto
+        assertNotNull(AvisoValidator.validarTitulo("x".repeat(AvisoValidator.TITULO_MAX + 1)))
+        assertNull(AvisoValidator.validarTitulo("Cambio de sala"))
+        assertNotNull(AvisoValidator.validarMensaje("   "))
+        assertNotNull(AvisoValidator.validarMensaje("corto"))
+        assertNotNull(AvisoValidator.validarMensaje("x".repeat(AvisoValidator.MENSAJE_MAX + 1)))
+        assertNull(AvisoValidator.validarMensaje("La revisión del avance 1 pasa al viernes"))
+        assertTrue(AvisoValidator.validarTodo("", "").hayErrores)
+        assertFalse(AvisoValidator.validarTodo("Cambio de sala", "La clase de mañana será en la sala 12").hayErrores)
     }
 }
 

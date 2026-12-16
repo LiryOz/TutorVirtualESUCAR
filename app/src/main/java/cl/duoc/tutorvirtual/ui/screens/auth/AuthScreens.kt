@@ -90,6 +90,7 @@ import cl.duoc.tutorvirtual.viewmodel.PasoRecuperacion
 import cl.duoc.tutorvirtual.viewmodel.RecuperarViewModel
 import cl.duoc.tutorvirtual.viewmodel.RegistroViewModel
 
+// Rutas de las pantallas antes de iniciar sesion
 private object RutasAuth {
     const val LOGIN = "login"
     const val REGISTRO = "registro"
@@ -97,8 +98,8 @@ private object RutasAuth {
 }
 
 /**
- * Navegación de las pantallas SIN sesión. Cuando el login o el registro guardan el token,
- * MainActivity detecta la sesión y muestra la app completa automáticamente.
+ * Navegacion de las pantallas SIN sesion. Cuando el login o el registro guardan el token,
+ * MainActivity detecta la sesion y muestra la app completa automaticamente.
  */
 @Composable
 fun AuthNavHost() {
@@ -124,10 +125,10 @@ fun AuthNavHost() {
 }
 
 /**
- * Contenedor común de las pantallas sin sesión:
+ * Contenedor comun de las pantallas sin sesion:
  *  - Fondo verde con degradado y burbujas que flotan (FondoAnimado).
  *  - Encabezado blanco con el logo que "respira"; aparece creciendo.
- *  - Tarjeta blanca con el formulario que entra deslizándose desde abajo.
+ *  - Tarjeta blanca con el formulario que entra deslizandose desde abajo.
  *  - [errorParaSacudir]: cada vez que llega un error nuevo, la tarjeta se sacude.
  */
 @Composable
@@ -210,13 +211,14 @@ private fun PantallaAuth(
     }
 }
 
-/** Título dentro de la tarjeta blanca. */
+/** Titulo dentro de la tarjeta blanca. */
 @Composable
 private fun TituloTarjeta(texto: String, detalle: String? = null) {
     Text(texto, style = MaterialTheme.typography.titleLarge)
     detalle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp)) }
 }
 
+// Boton grande que muestra una ruedita mientras carga
 @Composable
 private fun BotonPrincipal(texto: String, cargando: Boolean, onClick: () -> Unit) {
     Button(
@@ -240,6 +242,7 @@ private fun BotonPrincipal(texto: String, cargando: Boolean, onClick: () -> Unit
 // LOGIN
 // =====================================================================================
 
+// Pantalla de inicio de sesion
 @Composable
 fun LoginScreen(
     irARegistro: () -> Unit,
@@ -259,7 +262,7 @@ fun LoginScreen(
         errorParaSacudir = estado.error,
         pie = "Escuela de Suboficiales de Carabineros de Chile"
     ) {
-        TituloTarjeta("Iniciar sesión", "Revisa tus tareas, el calendario y tus hitos")
+        TituloTarjeta("Iniciar sesión", "Revisa tus hitos, los avisos y el calendario")
         CampoValidado(
             valor = estado.correo, alCambiar = viewModel::onCorreoChange,
             etiqueta = "Correo", error = estado.errorCorreo, icono = R.drawable.ic_correo,
@@ -277,8 +280,8 @@ fun LoginScreen(
             TextButton(onClick = irARegistro) { Text("Regístrate") }
         }
 
-        // Versión publicada (Render): el servidor es fijo, así que no se muestra la opción de cambiarlo.
-        // Botón discreto que rellena el login con un usuario de prueba (también en el APK descargable).
+        // Version publicada (Render): el servidor es fijo, asi que no se muestra la opcion de cambiarlo.
+        // Boton discreto que rellena el login con un usuario de prueba (tambien en el APK descargable).
         SelectorUsuarioPrueba { cuenta ->
             viewModel.onCorreoChange(cuenta.correo)
             viewModel.onPasswordChange(cuenta.password)
@@ -287,9 +290,9 @@ fun LoginScreen(
 }
 
 /**
- * Aviso mientras se espera la respuesta del backend al iniciar sesión.
+ * Aviso mientras se espera la respuesta del backend al iniciar sesion.
  * El backend en Render (plan gratuito) se duerme tras 15 min sin uso y tarda cerca de un minuto en despertar:
- * a los 5 segundos se explica la espera para que el usuario no piense que la app se colgó.
+ * a los 5 segundos se explica la espera para que el usuario no piense que la app se colgo.
  */
 @Composable
 private fun EsperandoServidor(esperando: Boolean) {
@@ -331,7 +334,7 @@ private val cuentasPrueba = listOf(
     CuentaPrueba("Visita (demo)", "visita@esucar.cl", "Visita2026")
 )
 
-/** Botón discreto que despliega los usuarios de prueba y rellena el formulario con el elegido. */
+/** Boton discreto que despliega los usuarios de prueba y rellena el formulario con el elegido. */
 @Composable
 private fun SelectorUsuarioPrueba(alElegir: (CuentaPrueba) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
@@ -364,6 +367,7 @@ private fun SelectorUsuarioPrueba(alElegir: (CuentaPrueba) -> Unit) {
 // REGISTRO
 // =====================================================================================
 
+// Pantalla para crear una cuenta
 @Composable
 fun RegistroScreen(
     volver: () -> Unit,
@@ -421,6 +425,7 @@ fun RegistroScreen(
 // RECUPERAR CONTRASEÑA
 // =====================================================================================
 
+// Pantalla para recuperar la contrasena
 @Composable
 fun RecuperarScreen(
     volver: () -> Unit,
@@ -440,7 +445,7 @@ fun RecuperarScreen(
     ) {
         TituloTarjeta("Nueva contraseña", "Sigue los pasos para crear una nueva contraseña")
 
-        // AnimatedContent: cada paso entra deslizándose
+        // AnimatedContent: cada paso entra deslizandose
         AnimatedContent(
             targetState = estado.paso,
             transitionSpec = { (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut()) },
@@ -455,7 +460,7 @@ fun RecuperarScreen(
                     }
                     PasoRecuperacion.CODIGO -> {
                         estado.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        // Modo demostración: el servidor no tiene correo configurado y entrega el código
+                        // Modo demostracion: el servidor no tiene correo configurado y entrega el codigo
                         estado.codigoDemo?.let { codigo ->
                             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                                 Text(

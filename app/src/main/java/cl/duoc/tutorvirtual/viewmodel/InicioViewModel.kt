@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+// Estado de la pantalla de inicio
 data class InicioUiState(
     val cargando: Boolean = true,
     val perfil: Perfil = Perfil(),
@@ -28,13 +29,13 @@ data class InicioUiState(
     val proximosEventos: List<EventoCalendario> = emptyList(),
     val hoy: LocalDate = LocalDate.now()
 ) {
-    /** Hitos que necesitan atención: vencidos o por vencer en 3 días. */
+    /** Hitos que necesitan atencion: vencidos o por vencer en 3 dias. */
     val alertas: List<Hito>
         get() = hitosQueRequierenAviso(resumen.hitos, hoy)
 }
 
 /**
- * Junta (combine) el perfil de DataStore, los hitos de Room y el calendario (caché de Room)
+ * Junta (combine) el perfil de DataStore, los hitos de Room y el calendario (cache de Room)
  * para el panel de inicio.
  */
 class InicioViewModel(

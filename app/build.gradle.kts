@@ -3,18 +3,18 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    // KSP genera el código de Room (DAO y base de datos) en tiempo de compilación
+    // KSP genera el codigo de Room (DAO y base de datos) en tiempo de compilacion
     alias(libs.plugins.ksp)
 }
 
-// Datos de la firma del APK (3.3.1). Ver keystore.properties en la raíz del proyecto.
+// Datos de la firma del APK (3.3.1). Ver keystore.properties en la raiz del proyecto.
 val propiedadesFirma = Properties().apply {
     val archivo = rootProject.file("keystore.properties")
     if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
-// Dirección INICIAL del backend (gradle.properties). Después se puede cambiar desde la app,
-// en la pantalla de login → "Servidor: ... · Cambiar".
+// Direccion del backend (tutor.api.url en gradle.properties).
+// En esta version la app usa siempre el servidor de Render y no se puede cambiar desde la app.
 val urlBackend = (project.findProperty("tutor.api.url") as String?) ?: "http://10.0.2.2:8080/"
 
 android {
@@ -27,8 +27,8 @@ android {
         applicationId = "cl.duoc.tutorvirtual"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$urlBackend\"")
@@ -50,7 +50,7 @@ android {
         }
         release {
             signingConfig = signingConfigs.getByName("release")
-            // Sin ofuscar/reducir el código: más simple para un prototipo (MVP).
+            // Sin ofuscar/reducir el codigo: mas simple para un prototipo (MVP).
             // (El bloque "optimization { packageScope }" de la plantilla requiere AGP 9.4+)
             isMinifyEnabled = false
         }
@@ -86,7 +86,7 @@ dependencies {
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
-    implementation(libs.coil.compose)                             // Coil: carga de imágenes (foto de perfil)
+    implementation(libs.coil.compose)                             // Coil: carga de imagenes (foto de perfil)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))

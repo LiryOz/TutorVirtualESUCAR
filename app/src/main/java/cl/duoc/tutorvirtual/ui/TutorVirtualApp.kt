@@ -66,9 +66,9 @@ import cl.duoc.tutorvirtual.ui.navigation.navegarPrincipal
 import cl.duoc.tutorvirtual.ui.navigation.tituloDeRuta
 
 /**
- * Estructura general de la app: TopAppBar + navegación + contenido.
+ * Estructura general de la app: TopAppBar + navegacion + contenido.
  * Diseño adaptable (2.2.1 Window Size Classes):
- *  - Teléfono (Compact): barra inferior NavigationBar.
+ *  - Telefono (Compact): barra inferior NavigationBar.
  *  - Tablet (Medium/Expanded): barra lateral NavigationRail.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,13 +83,13 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass, perfil: Perfil, cerrarSe
     val esPrincipal = DestinoPrincipal.entries.any { it.ruta == rutaActual }
     val usarRail = anchoVentana != WindowWidthSizeClass.Compact
 
-    // Al abrir la app: aviso de hitos próximos a vencer (notificación local)
+    // Al abrir la app: aviso de hitos proximos a vencer (notificacion local)
     RevisarRecordatoriosAlIniciar()
 
-    // Qué ítem de la barra se marca: las sub-pantallas marcan a su "padre"
+    // Que item de la barra se marca: las sub-pantallas marcan a su "padre"
     fun estaSeleccionado(destino: DestinoPrincipal) = destinoPadre(rutaActual) == destino
 
-    // Colores de los ítems de la barra: íconos y letras blancas sobre el verde;
+    // Colores de los items de la barra: iconos y letras blancas sobre el verde;
     // la pestaña elegida se marca con el verde acento.
     val coloresBarra = NavigationBarItemDefaults.colors(
         selectedIconColor = VerdeSecundario,
@@ -139,7 +139,7 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass, perfil: Perfil, cerrarSe
                             cerrarSesion = cerrarSesion
                         )
                     },
-                    // Barra superior verde con el título y la flecha "volver" en blanco
+                    // Barra superior verde con el titulo y la flecha "volver" en blanco
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = VerdeInstitucional,
                         titleContentColor = Color.White,
@@ -164,16 +164,16 @@ fun TutorVirtualApp(anchoVentana: WindowWidthSizeClass, perfil: Perfil, cerrarSe
                 }
             }
         ) { padding ->
-            // consumeWindowInsets: así el teclado no suma el alto de la barra inferior (chat del Sargento)
+            // consumeWindowInsets: asi el teclado no suma el alto de la barra inferior (chat del Sargento)
             AppNavHost(navController, miCorreo, Modifier.padding(padding).consumeWindowInsets(padding))
         }
     }
 }
 
 /**
- * Botón de la cuenta (esquina superior derecha): círculo con la inicial del usuario.
- * Al tocarlo despliega quién inició sesión, "Mi perfil", "Usuarios y roles" (solo
- * administrador) y "Cerrar sesión" (con confirmación).
+ * Boton de la cuenta (esquina superior derecha): circulo con la inicial del usuario.
+ * Al tocarlo despliega quien inicio sesion, "Mi perfil", "Usuarios y roles" (solo
+ * administrador) y "Cerrar sesion" (con confirmacion).
  */
 @Composable
 private fun MenuUsuario(perfil: Perfil, irA: (String) -> Unit, cerrarSesion: () -> Unit) {
@@ -202,7 +202,7 @@ private fun MenuUsuario(perfil: Perfil, irA: (String) -> Unit, cerrarSesion: () 
             }
         }
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            // Encabezado: quién está conectado
+            // Encabezado: quien esta conectado
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(perfil.nombre.ifBlank { "Mi cuenta" }, style = MaterialTheme.typography.titleMedium)
                 Text(perfil.correo, style = MaterialTheme.typography.bodySmall)
@@ -245,7 +245,7 @@ private fun MenuUsuario(perfil: Perfil, irA: (String) -> Unit, cerrarSesion: () 
 }
 
 /**
- * Ícono de cada pestaña. El Sargento es una imagen a color (no se tiñe de blanco);
+ * Icono de cada pestaña. El Sargento es una imagen a color (no se tiñe de blanco);
  * al seleccionarlo crece un poco con un pequeño rebote.
  */
 @Composable

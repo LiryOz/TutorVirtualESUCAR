@@ -51,14 +51,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Recursos nativos (2.4.3): CÁMARA y GALERÍA.
+ * Recursos nativos (2.4.3): CAMARA y GALERIA.
  * Pasos de la clase:
  *  1. Permiso CAMERA declarado en AndroidManifest.xml.
- *  2. Se pide en tiempo de ejecución (RequestPermission) porque es "peligroso".
- *  3. ActivityResult API: TakePicture (cámara) y GetContent (galería).
+ *  2. Se pide en tiempo de ejecucion (RequestPermission) porque es "peligroso".
+ *  3. ActivityResult API: TakePicture (camara) y GetContent (galeria).
  *  4. La foto se muestra en la UI.
  *  5. Si el usuario niega el permiso, se explica amablemente y se ofrece ir a Ajustes.
- * La galería (GetContent) no necesita permiso: el sistema solo entrega la imagen elegida.
+ * La galeria (GetContent) no necesita permiso: el sistema solo entrega la imagen elegida.
  *
  * [ruta] = foto actual (o null). [alCambiar] avisa la nueva ruta al ViewModel.
  */
@@ -74,30 +74,31 @@ fun SelectorFoto(
     val scope = rememberCoroutineScope()
     var permisoDenegado by rememberSaveable { mutableStateOf(false) }
     var procesando by remember { mutableStateOf(false) }
-    // rememberSaveable: si Android cierra la app mientras la cámara está abierta,
-    // al volver todavía sabemos en qué archivo se guardó la foto.
+    // rememberSaveable: si Android cierra la app mientras la camara esta abierta,
+    // al volver todavia sabemos en que archivo se guardo la foto.
     var archivoPendiente by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // --- Cámara: TakePicture escribe la foto en el archivo que le damos ---
+    // --- Camara: TakePicture escribe la foto en el archivo que le damos ---
     val lanzadorCamara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { exito ->
         val archivo = archivoPendiente
         if (exito && archivo != null) alCambiar(archivo) else GestorFotos.eliminar(archivo)
         archivoPendiente = null
     }
 
+    // Crea el archivo de la foto y abre la camara
     fun abrirCamara() {
         val archivo = GestorFotos.crearArchivo(context)
         archivoPendiente = archivo.absolutePath
         lanzadorCamara.launch(GestorFotos.uriPara(context, archivo))
     }
 
-    // --- Permiso de cámara en tiempo de ejecución ---
+    // --- Permiso de camara en tiempo de ejecucion ---
     val lanzadorPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
         permisoDenegado = !concedido
         if (concedido) abrirCamara()
     }
 
-    // --- Galería: GetContent devuelve la imagen elegida (o null si se cancela) ---
+    // --- Galeria: GetContent devuelve la imagen elegida (o null si se cancela) ---
     val lanzadorGaleria = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             procesando = true
@@ -124,7 +125,7 @@ fun SelectorFoto(
             tamano.clip(forma).background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            // Crossfade: transición suave entre "sin foto" y la foto nueva
+            // Crossfade: transicion suave entre "sin foto" y la foto nueva
             Crossfade(targetState = imagen, label = "foto") { bmp ->
                 if (bmp != null) {
                     Image(bmp, contentDescription = titulo, contentScale = ContentScale.Crop, modifier = tamano)
@@ -160,7 +161,7 @@ fun SelectorFoto(
             TextButton(onClick = { alCambiar(null) }) { Text("Quitar foto") }
         }
 
-        // Permiso negado: explicación + acceso a los ajustes de la app
+        // Permiso negado: explicacion + acceso a los ajustes de la app
         AnimatedVisibility(visible = permisoDenegado) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 MensajeError("Sin permiso de cámara no podemos tomar la foto. Puedes usar la galería o activarlo en Ajustes.")

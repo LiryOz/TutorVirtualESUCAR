@@ -1,8 +1,7 @@
 # Tutor Virtual ESUCAR
 
 Aplicación Android (Kotlin + Jetpack Compose) que funciona como **tutor virtual para la asignatura Trabajo de Título I, II y III**
-de la Escuela de Suboficiales de Carabineros (ESUCAR). Se conecta a un **backend propio en Spring Boot** que corre en el
-notebook; el celular llega a él por la **misma red WiFi**.
+de la Escuela de Suboficiales de Carabineros (ESUCAR). Se conecta a un **backend propio en Spring Boot**.
 
 Proyecto de la **Evaluación Final Transversal (EFT)** de DSY1105 – Desarrollo de Aplicaciones Móviles (Duoc UC).
 
@@ -28,10 +27,11 @@ conversar con su profesor guía sobre cada entrega. Por eso los profesores guía
 
 La app reúne en un solo lugar:
 
-- las **tareas y el material** que publican los docentes (PDF, Word o fotos), en **solo lectura** para el estudiante;
-- el **Calendario Académico 2026** de ESUCAR, **editable por los docentes** y con los feriados de Chile;
-- la **guía metodológica**, el **banco de preguntas** y el **Sargento**, un asistente que responde dudas;
-- el seguimiento de **hitos** con recordatorios y una **conversación por hito** entre estudiante y profesor guía.
+- el seguimiento de **hitos** con recordatorios, el **material del profesor** en cada hito (PDF, Word o fotos, en
+  **solo lectura** para el estudiante) y una **conversación por hito** entre estudiante y profesor guía;
+- los **avisos masivos** que publican el profesor guía o el administrador y que el estudiante ve al abrir la app;
+- el **Calendario Académico 2026** de ESUCAR, **editable por los docentes**, con **filtro por tipo** y feriados de Chile;
+- la **guía metodológica**, el **banco de preguntas** y el **Sargento**, un asistente que responde dudas.
 
 ## Cuentas de prueba
 
@@ -44,16 +44,15 @@ Se crean automáticamente al iniciar el backend con la base de datos vacía.
 | Estudiante (TT1) | `estudiante@esucar.cl` | `Alumno2026` |
 | Visita (demostración) | `visita@esucar.cl` | `Visita2026` |
 
-En la versión de prueba (debug), el login tiene un botón discreto **"Usuario de prueba"** que rellena el correo y la
-contraseña del rol elegido.
+El login tiene un botón discreto **"Usuario de prueba"** que rellena el correo y la contraseña del rol elegido.
 
 ### Los 4 roles
 
 | Rol | Privilegios |
 |---|---|
-| **Estudiante** | Ve tareas, material y calendario (solo lectura). Gestiona sus hitos y comenta en ellos. |
-| **Profesor guía** | Además publica tareas y material **propios**, edita el calendario, aprueba hitos y responde comentarios. |
-| **Administrador** | Además modifica las tareas de **todos** los docentes, **crea usuarios**, asigna roles, elimina cuentas y modera comentarios. |
+| **Estudiante** | Gestiona sus hitos y comenta en ellos. Ve el material del profesor, los avisos y el calendario (solo lectura). |
+| **Profesor guía** | Además **sube material** (PDF, Word o fotos) a los hitos, **publica avisos masivos** (y borra los suyos), edita el calendario, aprueba hitos y responde comentarios. |
+| **Administrador** | Además borra los avisos de **cualquier** docente, **crea usuarios**, asigna roles, elimina cuentas y modera comentarios. |
 | **Visita** | Solo mira (para demostraciones): recorre toda la app, pero no crea, edita ni borra nada, ni su perfil. |
 
 En la app los roles son una jerarquía de clases (`data/model/Perfil.kt`): `Rol → Docente → ProfesorGuia / Administrador`
@@ -64,12 +63,12 @@ mismas reglas en `SecurityConfig`.
 
 | Módulo | Qué hace |
 |---|---|
-| **Inicio de sesión / Registro / Recuperar contraseña** | Usuarios y contraseñas en Spring Boot (BCrypt). La app guarda solo el **token JWT** en DataStore. Recuperación con código de 6 dígitos. Fondo animado, logo, tarjeta que se sacude ante un error. La IP del backend se configura en el login ("Servidor · Cambiar"). |
-| **Inicio** | Saludo según rol, alertas de hitos, avance, próxima entrega, **próximas actividades del calendario** y accesos rápidos. |
-| **Tareas y material** | Lista por asignatura (TT1/TT2/TT3). Incluye la tarea **"Trabajo de Título I"** con el **PDF del programa**. El estudiante abre el material en un **visor de solo lectura**; el docente publica tareas y **agrega o quita PDF, Word o fotos** (archivo o cámara). |
-| **Calendario académico** | Grilla mensual dibujada con datos: 47 actividades del calendario 2026, colores por tipo, **feriados de Chile (API externa)** y deslizar para cambiar de mes. Los docentes **crean, editan y eliminan** actividades. |
-| **Mis hitos** | Entregas guardadas en el teléfono (Room) con estado, fecha límite, checklist, foto de evidencia, "Deshacer" y **contador de comentarios**. |
-| **Detalle del hito y conversación** | Al tocar un hito se abre su detalle con una **conversación**: el estudiante comenta avances o dudas y **adjunta archivos** (PDF, Word o imagen; máx. 10 MB); el profesor guía responde. La Visita solo lee; el administrador puede borrar comentarios. |
+| **Inicio de sesión / Registro / Recuperar contraseña** | Usuarios y contraseñas en Spring Boot (BCrypt). La app guarda solo el **token JWT** en DataStore. Recuperación con código de 6 dígitos. Fondo animado, logo, tarjeta que se sacude ante un error. En esta rama la app usa siempre el backend de Render. |
+| **Inicio** | Saludo según rol, **avisos del profesor** arriba de todo, alertas de hitos, avance, próxima entrega, **próximas actividades del calendario** y accesos rápidos. |
+| **Avisos masivos** | El profesor guía y el administrador tocan **"Nuevo aviso"** en el inicio, escriben título y mensaje (validados) y el aviso aparece al inicio de **todos los estudiantes**, con autor y fecha. El profesor borra sus avisos; el administrador, cualquiera. Se guardan en el backend, así llegan a todos los celulares. |
+| **Calendario académico** | Grilla mensual dibujada con datos: 47 actividades del calendario 2026, colores por tipo, **feriados de Chile (API externa)** y deslizar para cambiar de mes. Al tocar un tipo en la leyenda (**Evaluación**, **Trabajo de título**, etc.) el calendario **se filtra** y muestra solo esas actividades; "Todas" o tocarlo de nuevo quita el filtro. Los docentes **crean, editan y eliminan** actividades. |
+| **Mis hitos** | Entregas guardadas en el teléfono (Room) con estado, fecha límite, checklist, foto de evidencia, "Deshacer", **cantidad de archivos del profesor** y **contador de comentarios**. |
+| **Detalle del hito: material y conversación** | Al tocar un hito se abre su detalle. Arriba, el **material del profesor**: el docente **agrega o quita PDF, Word o fotos** (archivo o cámara, máx. 10 MB) y el estudiante los abre en un **visor de solo lectura**. Como ejemplo, "Avance 1" trae el **PDF del programa de Trabajo de Título I** y "Informe final" el de **Título II**. Abajo, la **conversación**: el estudiante comenta avances o dudas y adjunta archivos; el profesor guía responde. La Visita solo lee; el administrador puede borrar comentarios. |
 | **Sargento (asistente)** | Pestaña disponible para **todos los roles**. Chat con el Sargento, perro de Carabineros de Chile: responde las preguntas del banco aunque se escriban con otras palabras (palabras clave, sin tildes), sugiere preguntas relacionadas y, si la consulta está fuera de contexto, responde "No tengo respuesta para eso". Funciona sin conexión. |
 | **Banco de preguntas** | Se abre desde el chat del Sargento. Buscador que ignora mayúsculas y tildes, con filtro por categoría. |
 | **Guía metodológica** | Etapas del trabajo de título con paso a paso y pauta de evaluación desplegable. Funciona sin internet. |
@@ -87,23 +86,23 @@ mismas reglas en `SecurityConfig`.
 | Formularios validados con íconos y mensajes | `CampoValidado`, `CampoPassword`, `CampoFecha`: borde rojo, ícono de error u "ok", mensaje y contador |
 | Validaciones desde la lógica | `validation/` (Kotlin puro), usadas por los ViewModels |
 | Animaciones funcionales | Transiciones entre pantallas, fondo y logo animados, sacudida ante errores, `AnimatedVisibility`/`AnimatedContent`, colores y progreso animados, "escribiendo..." del Sargento |
-| Estructura modular + persistencia local | MVVM; **Room v4** (tareas, adjuntos, hitos, comentarios, copia del calendario) y **DataStore** (token, perfil, servidor, ajustes) |
+| Estructura modular + persistencia local | MVVM; **Room v5** (hitos, material de los hitos, comentarios, copia del calendario) con migraciones que no borran datos, y **DataStore** (token, perfil, ajustes) |
 | Recursos nativos | **Cámara**, **galería / selector de documentos**, **almacenamiento privado**, **notificaciones** y visor PDF nativo (`PdfRenderer`) |
-| Backend propio con CRUD | Spring Boot + H2: usuarios (crear, leer, cambiar rol, eliminar) y calendario (CRUD completo) |
+| Backend propio con CRUD | Spring Boot + H2: usuarios (crear, leer, cambiar rol, eliminar), calendario (CRUD completo) y avisos masivos (crear, leer, eliminar) |
 | API externa vía Retrofit | Nager.Date (feriados de Chile), mostrada en el calendario |
 | Login, registro, recuperación, perfil | `ui/screens/auth/` y `PerfilScreen`, todo contra el backend con JWT |
 | 4 roles con privilegios diferenciados | Estudiante, Profesor guía, Administrador y Visita |
-| Pruebas unitarias ≥ 80 % | **142 pruebas, 0 fallas** (JUnit + corrutinas de prueba, con repositorios y DAO falsos). Cobertura de líneas de la lógica (viewmodel, validation, model, remote, repository, bot): **94,7 %** (JaCoCo) |
+| Pruebas unitarias ≥ 80 % | **142 pruebas** (JUnit + corrutinas de prueba, con repositorios y DAO falsos). La cobertura se mide con JaCoCo (`createDebugUnitTestCoverageReport`) |
 | APK firmado | `keystore/tutorvirtual-release.jks` + `keystore.properties` + `signingConfigs` en `app/build.gradle.kts` |
 
 ## Datos: dónde se guarda cada cosa
 
 | Dónde | Qué se guarda |
 |---|---|
-| **Backend** (Spring Boot + H2, en el notebook) | Usuarios y contraseñas (hash BCrypt) y calendario académico |
-| **Room** (celular) | Tareas, datos de los adjuntos, hitos, comentarios de los hitos y una copia del calendario (para verlo sin conexión) |
+| **Backend** (Spring Boot + H2, en Render) | Usuarios y contraseñas (hash BCrypt), calendario académico y avisos masivos |
+| **Room** (celular) | Hitos, material de cada hito, comentarios y una copia del calendario (para verlo sin conexión) |
 | **Carpeta privada** `files/` (celular) | Los PDF, Word y fotos del material y de los comentarios. Solo la app puede leerlos |
-| **DataStore** (celular) | Token JWT, copia del perfil, IP del servidor y ajustes |
+| **DataStore** (celular) | Token JWT, copia del perfil y ajustes |
 | **API externa** | Feriados de Chile (`date.nager.at`) |
 
 ## Endpoints usados
@@ -119,6 +118,8 @@ Código fuente del backend: https://github.com/wenchispop/backend-springboot (ve
 | GET/PUT | `/api/v1/usuarios/me` · PUT `/api/v1/usuarios/me/password` | Con token |
 | GET · POST · PUT `/{id}/rol` · DELETE `/{id}` | `/api/v1/usuarios` | Administrador (POST = crear usuario con rol) |
 | GET · POST · PUT `/{id}` · DELETE `/{id}` | `/api/v1/calendario` | GET con token; escritura docentes |
+| GET · POST · DELETE `/{id}` | `/api/v1/avisos` | GET con token; publicar y borrar: profesor guía y administrador |
+| GET · HEAD | `/api/v1/status` | Público (monitoreo con UptimeRobot) |
 
 ### Externo
 
@@ -143,39 +144,45 @@ Los íconos son vectores XML propios (`res/drawable/ic_*.xml`).
 
 ## Cómo ejecutar
 
+**Opción rápida:** descargar e instalar el APK (enlace al inicio). La app se conecta sola al backend de Render.
+
+**Desde Android Studio:**
+
 1. Instalar Android Studio (versión reciente) con el SDK de Android 37.
-2. Clonar los repositorios:
+2. Clonar el repositorio y cambiarse a esta rama:
    ```
    git clone https://github.com/LiryOz/TutorVirtualESUCAR.git
-   git clone https://github.com/wenchispop/backend-springboot.git
+   cd TutorVirtualESUCAR
+   git checkout production-render
    ```
-3. **Backend:** dentro de `backend-springboot` ejecutar `./mvnw spring-boot:run`. Para comprobarlo:
-   `http://localhost:8080/api/v1/salud`.
-4. **App:** abrir la carpeta `TutorVirtualESUCAR` en Android Studio y esperar la sincronización de Gradle.
-5. Crear un emulador en Device Manager (Android 8.0 / API 26 o superior) o conectar un teléfono con depuración USB.
-6. Presionar **Run ▶** (configuración `app`). También se puede instalar el APK de `apk/`.
+3. Abrir la carpeta en Android Studio y esperar la sincronización de Gradle.
+4. Crear un emulador en Device Manager (Android 8.0 / API 26 o superior) o conectar un teléfono con depuración USB.
+5. Presionar **Run ▶** (configuración `app`).
 
-**Celular físico (misma WiFi):**
-1. Buscar la IP del notebook con `ipconfig` (*Adaptador Wi-Fi → Dirección IPv4*, por ejemplo `192.168.1.83`).
-2. Abrir el puerto en el firewall (PowerShell como administrador, una sola vez):
-   `netsh advfirewall firewall add rule name="TutorVirtual backend 8080" dir=in action=allow protocol=TCP localport=8080`
-3. En el login tocar **"Servidor: ... · Cambiar"**, escribir la IP y tocar **Guardar y probar**.
-   En Android 17 hay que aceptar el permiso de **red local / dispositivos cercanos**.
-
-En el emulador la IP es `10.0.2.2` (viene por defecto, definida en `gradle.properties`).
+La dirección del backend está en `gradle.properties` (`tutor.api.url`). Para trabajar con el backend en el notebook
+(misma red WiFi) se usa la rama `main`.
 
 Desde la terminal:
 
 ```bash
 ./gradlew assembleDebug                          # APK de prueba
-./gradlew testDebugUnitTest                      # 142 pruebas unitarias
+./gradlew testDebugUnitTest                      # pruebas unitarias
 ./gradlew createDebugUnitTestCoverageReport      # reporte en app/build/reports/coverage/test/debug/index.html
 ./gradlew assembleRelease                        # APK firmado → app/build/outputs/apk/release/app-release.apk
 ```
 
+## Despliegue
+
+- **Backend:** Render, servicio Docker definido en `render.yaml` del repositorio del backend, que despliega la rama
+  `production-render`. La clave del JWT va en la variable de entorno `JWT_CLAVE_SECRETA` (no se sube a GitHub).
+  Las tablas nuevas (por ejemplo `avisos`) se crean solas al arrancar (`ddl-auto=update`).
+- **Monitoreo:** UptimeRobot consulta `GET /api/v1/status`, que responde sin token.
+- **App:** se publica el APK firmado en `apk/TutorVirtualESUCAR-release.apk` (versión 1.1).
+  Al instalarlo sobre la versión anterior se conservan los hitos y comentarios (migración de Room 4 → 5).
+
 ## APK firmado
 
-- APK: `apk/TutorVirtualESUCAR-release.apk`. Funciona con cualquier IP: se configura desde la app.
+- APK: `apk/TutorVirtualESUCAR-release.apk`. Se conecta al backend de Render.
 - Keystore: `keystore/tutorvirtual-release.jks` (alias `tutorvirtual`), claves en `keystore.properties`.
 - Configuración: bloque `signingConfigs` de `app/build.gradle.kts`.
 
@@ -186,7 +193,7 @@ Desde la terminal:
 ```
 app/src/main/java/cl/duoc/tutorvirtual/
 ├── MainActivity.kt / TutorApp.kt   ← arranque, sesión y creación de repositorios
-├── data/model/                     ← modelos (Rol, Perfil, Tarea, EventoCalendario, Hito, Comentario...)
+├── data/model/                     ← modelos (Rol, Perfil, Hito, Adjunto, Aviso, EventoCalendario, Comentario...)
 ├── data/remote/                    ← Retrofit: TutorApi (propia), FeriadosApi (externa), DTOs, ErrorApi
 ├── data/local/room/                ← Room: entidades, DAO y base de datos (con migraciones)
 ├── data/local/datastore/           ← DataStore: token, perfil, IP del servidor y ajustes
@@ -207,37 +214,5 @@ app/src/main/java/cl/duoc/tutorvirtual/
 
 - El contenido de la guía, las preguntas frecuentes y las pautas es de ejemplo; debe reemplazarse por el material
   autorizado de ESUCAR (`GuiaRepository.kt` y `FaqRepository.kt`).
-- Los hitos y sus comentarios se guardan en el teléfono (Room): la conversación se ve en el mismo dispositivo.
-
-## Archivos generados con IA
-
-Archivos de la app **creados** con asistencia de IA:
-
-- `data/model/Comentario.kt`
-- `data/local/room/ComentarioEntity.kt`
-- `data/repository/ComentarioRepository.kt`
-- `validation/ComentarioValidator.kt`
-- `validation/NuevoUsuarioValidator.kt`
-- `viewmodel/HitoDetalleViewModel.kt`
-- `ui/screens/HitoDetalleScreen.kt`
-- Pruebas: `validation/ComentarioValidatorTest.kt`, `validation/NuevoUsuarioValidatorTest.kt`,
-  `viewmodel/ComentariosYSargentoTest.kt`
-
-Archivos de la app **modificados** con asistencia de IA:
-
-- `MainActivity.kt`, `TutorApp.kt`
-- `data/local/room/AppDatabase.kt` (versión 4 y migración 3 → 4)
-- `data/remote/TutorApi.kt`, `data/remote/Dtos.kt`, `data/repository/UsuariosRepository.kt`
-- `viewmodel/UsuariosViewModel.kt`, `viewmodel/HitosViewModel.kt`
-- `ui/TutorVirtualApp.kt` (menú de cuenta), `ui/navigation/Rutas.kt`, `ui/navigation/AppNavHost.kt`
-- `ui/components/Decoracion.kt`
-- `ui/screens/auth/AuthScreens.kt` (diseño del login y selector de usuario de prueba)
-- `ui/screens/InicioScreen.kt`, `ui/screens/HitosScreen.kt`, `ui/screens/UsuariosScreen.kt`
-- `res/xml/file_paths.xml`, `app/build.gradle.kts`, `gradle/libs.versions.toml`
-- Pruebas: `testutil/Fakes.kt`, `testutil/FakesRemotos.kt`, `repository/RepositoriosRemotosTest.kt`,
-  `viewmodel/TareasViewModelTest.kt`
-
-Backend (`backend-springboot`):
-
-- Creado: `dtos/NuevoUsuarioDTO.java`
-- Modificados: `controllers/UsuarioController.java`, `services/UsuarioService.java`
+- Los hitos, su material y sus comentarios se guardan en el teléfono (Room): se ven en el mismo dispositivo.
+  Los avisos masivos, en cambio, están en el backend y llegan a todos los celulares.

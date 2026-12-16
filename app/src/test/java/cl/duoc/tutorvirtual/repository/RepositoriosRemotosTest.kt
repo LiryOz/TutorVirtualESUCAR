@@ -6,6 +6,7 @@ import cl.duoc.tutorvirtual.data.model.EventoCalendario
 import cl.duoc.tutorvirtual.data.model.Rol
 import cl.duoc.tutorvirtual.data.remote.ErrorApi
 import cl.duoc.tutorvirtual.data.repository.AuthRepositoryRemoto
+import cl.duoc.tutorvirtual.data.repository.AvisoRepositoryRemoto
 import cl.duoc.tutorvirtual.data.repository.CalendarioRepositoryRemoto
 import cl.duoc.tutorvirtual.data.repository.DatosNuevoUsuario
 import cl.duoc.tutorvirtual.data.repository.DatosRegistro
@@ -50,7 +51,7 @@ class AuthRepositoryRemotoTest : ConDataStore() {
         assertEquals("654321", repo.solicitarRecuperacion("p@mail.cl").codigoDemo)
         assertEquals("Contraseña actualizada", repo.restablecer("p@mail.cl", "654321", "Nueva2026"))
 
-        repo.refrescarPerfil()          // el admin le cambió el rol
+        repo.refrescarPerfil()          // el admin le cambio el rol
         assertEquals(Rol.ProfesorGuia, preferencias.perfil.first().rol)
 
         repo.cerrarSesion()
@@ -114,6 +115,37 @@ class CalendarioRepositoryRemotoTest {
         api.sinRed = true
         try { repo.sincronizar(); fail() } catch (e: ErrorApi) { }
         assertEquals(1, repo.observarEventos().first().size)
+    }
+}
+
+/** Avisos masivos: se leen del backend y se guardan en memoria. */
+class AvisoRepositoryRemotoTest {
+
+    private val api = FakeTutorApi()
+    private val repo = AvisoRepositoryRemoto(api)
+
+    @Test
+    fun `sincronizar, publicar y eliminar avisos`() = runBlocking {
+        repo.sincronizar()
+        val primero = repo.observarAvisos().first().single()
+        assertEquals("Bienvenida", primero.titulo)
+        assertEquals(Rol.ProfesorGuia, primero.autorRol)
+        assertEquals(10, primero.fecha?.hour)                 // la fecha del servidor se convierte bien
+
+        val nuevo = repo.publicar("  Cambio de sala  ", " Mañana en la sala 12 ")
+        assertEquals("Cambio de sala", api.avisos.last().titulo)     // se envia sin espacios de mas
+        assertEquals(listOf(nuevo.id, 1L), repo.observarAvisos().first().map { it.id })   // el nuevo primero
+
+        repo.eliminar(1)
+        assertEquals(listOf(nuevo.id), repo.observarAvisos().first().map { it.id })
+    }
+
+    @Test
+    fun `sin red se informa el error y no se pierde la lista`() = runBlocking {
+        repo.sincronizar()
+        api.sinRed = true
+        try { repo.sincronizar(); fail() } catch (e: ErrorApi) { }
+        assertEquals(1, repo.observarAvisos().first().size)
     }
 }
 

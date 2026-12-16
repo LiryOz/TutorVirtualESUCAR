@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.Color
 // tienen contraste alto, como pide el caso en "Accesibilidad".
 
 // Verdes institucionales
-val VerdeInstitucional = Color(0xFF1D7D5F)   // barras de navegación y color principal
+val VerdeInstitucional = Color(0xFF1D7D5F)   // barras de navegacion y color principal
 val VerdeSecundario = Color(0xFF1D5139)
 val VerdeAcento = Color(0xFF8AAA45)          // marca la pestaña seleccionada
 

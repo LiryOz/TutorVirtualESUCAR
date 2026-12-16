@@ -55,13 +55,14 @@ class HitoFormViewModel(
     private val _estado = MutableStateFlow(HitoFormUiState(esEdicion = hitoId != null))
     val estado: StateFlow<HitoFormUiState> = _estado.asStateFlow()
 
-    // Valores originales al editar: se usan en las reglas que dependen de "si cambió"
+    // Valores originales al editar: se usan en las reglas que dependen de "si cambio"
     private var original: Hito? = null
 
     init {
         if (hitoId != null) cargarHito(hitoId)
     }
 
+    // Al editar: llena el formulario con el hito guardado
     private fun cargarHito(id: Long) {
         viewModelScope.launch {
             _estado.update { it.copy(cargando = true) }
@@ -85,18 +86,22 @@ class HitoFormViewModel(
 
     // --- Cambios de cada campo (la vista solo llama a estas funciones) ---
 
+    // Cambia el titulo y lo valida
     fun onTituloChange(valor: String) = _estado.update {
         it.copy(titulo = valor, errores = it.errores.copy(titulo = HitoValidator.validarTitulo(valor)))
     }
 
+    // Cambia la descripcion y la valida
     fun onDescripcionChange(valor: String) = _estado.update {
         it.copy(descripcion = valor, errores = it.errores.copy(descripcion = HitoValidator.validarDescripcion(valor)))
     }
 
+    // Cambia el formato pedido y lo valida
     fun onFormatoChange(valor: String) = _estado.update {
         it.copy(formato = valor, errores = it.errores.copy(formato = HitoValidator.validarFormato(valor)))
     }
 
+    // Cambia la fecha limite y la valida
     fun onFechaChange(fecha: LocalDate) = _estado.update {
         it.copy(
             fechaLimite = fecha,
@@ -106,7 +111,7 @@ class HitoFormViewModel(
         )
     }
 
-    /** Cambiar el estado también re-valida la fecha (dependencia entre campos). */
+    /** Cambiar el estado tambien re-valida la fecha (dependencia entre campos). */
     fun onEstadoChange(nuevo: EstadoHito) {
         viewModelScope.launch {
             val profesor = esProfesor.first()
@@ -126,11 +131,13 @@ class HitoFormViewModel(
         }
     }
 
+    // Guarda la ruta de la foto de evidencia
     fun onFotoChange(ruta: String?) = _estado.update { it.copy(fotoEvidencia = ruta) }
 
+    // Borra el mensaje despues de mostrarlo
     fun mensajeMostrado() = _estado.update { it.copy(mensaje = null) }
 
-    /** Valida todo; si está correcto, guarda en Room. */
+    /** Valida todo; si esta correcto, guarda en Room. */
     fun guardar() {
         if (_estado.value.guardando) return
         viewModelScope.launch {
@@ -162,7 +169,7 @@ class HitoFormViewModel(
                     titulo = s.titulo.trim(),
                     descripcion = s.descripcion.trim(),
                     formatoRequerido = s.formato.trim(),
-                    fechaLimite = s.fechaLimite!!,     // no es null: ya pasó la validación
+                    fechaLimite = s.fechaLimite!!,     // no es null: ya paso la validacion
                     estado = s.estado,
                     fotoEvidencia = s.fotoEvidencia
                 )
@@ -172,6 +179,7 @@ class HitoFormViewModel(
     }
 
     companion object {
+        // Crea el ViewModel (sin id = hito nuevo)
         fun factory(hitoId: Long?) = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as TutorApp

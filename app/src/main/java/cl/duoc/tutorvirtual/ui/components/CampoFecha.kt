@@ -27,7 +27,7 @@ import java.time.format.DateTimeFormatter
 
 private val formato: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 
-/** Campo de solo lectura que abre el calendario al tocarlo (se usa en hitos, tareas y actividades). */
+/** Campo de solo lectura que abre el calendario al tocarlo (se usa en hitos y actividades). */
 @Composable
 fun CampoFecha(
     fecha: LocalDate?,
@@ -49,7 +49,7 @@ fun CampoFecha(
             trailingIcon = {
                 when {
                     error != null -> Icon(painterResource(R.drawable.ic_error), contentDescription = "Campo con error", tint = MaterialTheme.colorScheme.error)
-                    // El botón "quitar" se dibuja encima de la capa táctil (ver más abajo)
+                    // El boton "quitar" se dibuja encima de la capa tactil (ver mas abajo)
                     fecha != null && alLimpiar != null -> Unit
                     fecha != null -> Icon(painterResource(R.drawable.ic_ok), contentDescription = "Campo correcto", tint = MaterialTheme.colorScheme.primary)
                 }
@@ -57,7 +57,7 @@ fun CampoFecha(
             supportingText = { Text(error ?: ayuda) },
             modifier = Modifier.fillMaxWidth()
         )
-        // Capa transparente encima para que el campo responda al toque (sin tapar el botón "quitar")
+        // Capa transparente encima para que el campo responda al toque (sin tapar el boton "quitar")
         Box(
             Modifier
                 .matchParentSize()

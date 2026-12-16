@@ -16,9 +16,6 @@ import cl.duoc.tutorvirtual.data.model.TipoAdjunto
 import cl.duoc.tutorvirtual.ui.screens.CalendarioScreen
 import cl.duoc.tutorvirtual.ui.screens.EventoFormScreen
 import cl.duoc.tutorvirtual.ui.screens.FaqScreen
-import cl.duoc.tutorvirtual.ui.screens.TareaDetalleScreen
-import cl.duoc.tutorvirtual.ui.screens.TareaFormScreen
-import cl.duoc.tutorvirtual.ui.screens.TareasScreen
 import cl.duoc.tutorvirtual.ui.screens.UsuariosScreen
 import cl.duoc.tutorvirtual.ui.screens.VisorDocumentoScreen
 import java.time.LocalDate
@@ -41,7 +38,7 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
         navController = navController,
         startDestination = Rutas.INICIO,
         modifier = modifier,
-        // Transiciones entre pantallas (2.4.1): la nueva entra deslizándose y aparece suavemente
+        // Transiciones entre pantallas (2.4.1): la nueva entra deslizandose y aparece suavemente
         enterTransition = { fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it / 8 } },
         exitTransition = { fadeOut(tween(200)) },
         popEnterTransition = { fadeIn(tween(300)) + slideInHorizontally(tween(300)) { -it / 8 } },
@@ -62,7 +59,7 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
         ) { entrada ->
             GuiaDetalleScreen(
                 etapaId = entrada.arguments?.getInt("etapaId") ?: 1,
-                // Al pasar a otra etapa reemplazamos la actual, así "volver" lleva a la lista
+                // Al pasar a otra etapa reemplazamos la actual, asi "volver" lleva a la lista
                 irAEtapa = { id ->
                     navController.navigate(Rutas.guiaDetalle(id)) {
                         popUpTo(Rutas.GUIA)
@@ -82,7 +79,7 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
                 abrirHito = { id -> navController.navigate(Rutas.hitoDetalle(id)) }
             )
         }
-        // Detalle del hito + conversación (comentarios con archivos)
+        // Detalle del hito + conversacion (comentarios con archivos)
         composable(Rutas.HITO_DETALLE, arguments = listOf(navArgument("hitoId") { type = NavType.LongType })) { e ->
             HitoDetalleScreen(
                 hitoId = e.arguments?.getLong("hitoId") ?: 0L,
@@ -106,36 +103,7 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
         composable(Rutas.PERFIL) { PerfilScreen(irAUsuarios = { navController.navigate(Rutas.USUARIOS) }) }
         composable(Rutas.USUARIOS) { UsuariosScreen(miCorreo = miCorreo) }
 
-        // ---------- Tareas y material (backend) ----------
-        composable(Rutas.TAREAS) {
-            TareasScreen(
-                abrirTarea = { navController.navigate(Rutas.tareaDetalle(it)) },
-                nuevaTarea = { navController.navigate(Rutas.tareaForm()) }
-            )
-        }
-        composable(Rutas.TAREA_DETALLE, arguments = listOf(navArgument("tareaId") { type = NavType.LongType })) { e ->
-            TareaDetalleScreen(
-                tareaId = e.arguments?.getLong("tareaId") ?: 0L,
-                editarTarea = { navController.navigate(Rutas.tareaForm(it)) },
-                verDocumento = { ruta, tipo, mime -> navController.navigate(Rutas.visor(ruta, tipo, mime)) },
-                alEliminar = { navController.popBackStack() }
-            )
-        }
-        composable(
-            Rutas.TAREA_FORM,
-            arguments = listOf(navArgument("tareaId") { type = NavType.LongType; defaultValue = -1L })
-        ) { e ->
-            val id = e.arguments?.getLong("tareaId")?.takeIf { it > 0 }
-            TareaFormScreen(
-                tareaId = id,
-                alGuardar = { guardada ->
-                    // Al crear, se pasa directo al detalle para adjuntar el material
-                    navController.popBackStack()
-                    if (id == null) navController.navigate(Rutas.tareaDetalle(guardada))
-                },
-                alCancelar = { navController.popBackStack() }
-            )
-        }
+        // ---------- Visor de archivos (material del hito y adjuntos) ----------
         composable(
             Rutas.VISOR,
             arguments = listOf(
@@ -151,7 +119,7 @@ fun AppNavHost(navController: NavHostController, miCorreo: String, modifier: Mod
             )
         }
 
-        // ---------- Calendario académico (backend + caché Room + API externa) ----------
+        // ---------- Calendario academico (backend + cache Room + API externa) ----------
         composable(Rutas.CALENDARIO) {
             CalendarioScreen(
                 nuevaActividad = { fecha -> navController.navigate(Rutas.eventoForm(fecha = fecha)) },

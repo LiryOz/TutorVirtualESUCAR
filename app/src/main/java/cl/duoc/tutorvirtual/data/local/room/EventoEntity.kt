@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 /**
- * Copia LOCAL del calendario académico. La fuente oficial es el backend;
- * esta tabla permite verlo sin internet (caché offline).
+ * Copia LOCAL del calendario academico. La fuente oficial es el backend;
+ * esta tabla permite verlo sin internet (cache offline).
  */
 @Entity(tableName = "eventos")
 data class EventoEntity(
@@ -27,6 +27,7 @@ data class EventoEntity(
     val actualizadoPor: String?
 )
 
+// Fila de Room -> modelo de la app
 fun EventoEntity.aModelo() = EventoCalendario(
     id = id,
     titulo = titulo,
@@ -37,6 +38,7 @@ fun EventoEntity.aModelo() = EventoCalendario(
     actualizadoPor = actualizadoPor
 )
 
+// Modelo de la app -> fila de Room
 fun EventoCalendario.aEntidad() = EventoEntity(
     id = id,
     titulo = titulo,
@@ -47,27 +49,34 @@ fun EventoCalendario.aEntidad() = EventoEntity(
     actualizadoPor = actualizadoPor
 )
 
+// Consultas de la tabla eventos
 @Dao
 interface EventoDao {
+    // Todas las actividades ordenadas por fecha
     @Query("SELECT * FROM eventos ORDER BY inicioEpochDay ASC, id ASC")
     fun observarTodos(): Flow<List<EventoEntity>>
 
+    // Una actividad por su id
     @Query("SELECT * FROM eventos WHERE id = :id")
     suspend fun obtener(id: Long): EventoEntity?
 
+    // Inserta o reemplaza una actividad
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(evento: EventoEntity)
 
+    // Inserta o reemplaza varias actividades
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardarTodos(eventos: List<EventoEntity>)
 
+    // Borra una actividad
     @Query("DELETE FROM eventos WHERE id = :id")
     suspend fun eliminar(id: Long)
 
+    // Vacia la tabla
     @Query("DELETE FROM eventos")
     suspend fun borrarTodo()
 
-    /** Reemplaza la caché completa en una sola transacción (lo que dice el servidor manda). */
+    /** Reemplaza la cache completa en una sola transaccion (lo que dice el servidor manda). */
     @Transaction
     suspend fun reemplazarTodo(eventos: List<EventoEntity>) {
         borrarTodo()

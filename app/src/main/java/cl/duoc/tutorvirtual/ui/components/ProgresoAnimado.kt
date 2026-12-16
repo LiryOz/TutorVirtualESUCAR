@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 
 /**
- * Barra de avance del trabajo de título.
+ * Barra de avance del trabajo de titulo.
  * animateFloatAsState hace que la barra "crezca" hasta el nuevo valor
  * cada vez que se marca o desmarca un hito.
  */

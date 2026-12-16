@@ -8,8 +8,8 @@ import java.time.LocalDate
 
 /**
  * Tabla "hitos" de SQLite (2.5.1 Room: @Entity).
- * La fecha se guarda como número de día (epochDay) y el estado como texto,
- * así SQLite puede guardarlos sin conversores especiales.
+ * La fecha se guarda como numero de dia (epochDay) y el estado como texto,
+ * asi SQLite puede guardarlos sin conversores especiales.
  */
 @Entity(tableName = "hitos")
 data class HitoEntity(
@@ -34,6 +34,7 @@ fun HitoEntity.aModelo() = Hito(
     fotoEvidencia = fotoEvidencia
 )
 
+// Modelo de la app -> fila de Room
 fun Hito.aEntidad() = HitoEntity(
     id = id,
     titulo = titulo,

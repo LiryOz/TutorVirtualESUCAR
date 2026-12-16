@@ -5,8 +5,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Tipografía un poco más grande que la estándar para que el texto sea legible.
-// Si "texto grande" está activo (ajuste de accesibilidad), se escala todo.
+// Tipografia un poco mas grande que la estandar para que el texto sea legible.
+// Si "texto grande" esta activo (ajuste de accesibilidad), se escala todo.
 fun tipografia(escala: Float = 1f) = Typography(
     headlineMedium = TextStyle(fontWeight = FontWeight.Bold, fontSize = (28 * escala).sp, lineHeight = (36 * escala).sp),
     headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = (24 * escala).sp, lineHeight = (32 * escala).sp),

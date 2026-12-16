@@ -72,7 +72,7 @@ fun HitoFormScreen(
     val snackbar = remember { SnackbarHostState() }
     var mostrarCalendario by rememberSaveable { mutableStateOf(false) }
 
-    // Al guardar con éxito volvemos a la lista
+    // Al guardar con exito volvemos a la lista
     LaunchedEffect(estado.guardado) { if (estado.guardado) alTerminar() }
     // Mensajes del ViewModel → Snackbar
     LaunchedEffect(estado.mensaje) {
@@ -153,7 +153,7 @@ fun HitoFormScreen(
                 )
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                // Evidencia del avance: foto con cámara o desde galería (recursos nativos)
+                // Evidencia del avance: foto con camara o desde galeria (recursos nativos)
                 SelectorFoto(
                     ruta = estado.fotoEvidencia,
                     alCambiar = viewModel::onFotoChange,
@@ -161,7 +161,7 @@ fun HitoFormScreen(
                 )
 
                 Spacer8()
-                // Botón con animación: el texto cambia a un loader mientras guarda
+                // Boton con animacion: el texto cambia a un loader mientras guarda
                 Button(
                     onClick = viewModel::guardar,
                     enabled = !estado.guardando,
@@ -196,6 +196,7 @@ fun HitoFormScreen(
     }
 }
 
+// Espacio vertical de 8 dp
 @Composable
 private fun Spacer8() = Box(Modifier.height(8.dp))
 

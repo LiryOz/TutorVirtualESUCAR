@@ -83,13 +83,13 @@ fun SargentoScreen(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val lista = rememberLazyListState()
 
-    // Cada mensaje nuevo (o los "puntitos") lleva la lista hasta abajo con animación
+    // Cada mensaje nuevo (o los "puntitos") lleva la lista hasta abajo con animacion
     val totalItems = estado.mensajes.size + if (estado.escribiendo) 1 else 0
     LaunchedEffect(totalItems) {
         if (totalItems > 0) lista.animateScrollToItem(totalItems - 1)
     }
 
-    // El Sargento "salta" de alegría cada vez que responde
+    // El Sargento "salta" de alegria cada vez que responde
     val salto = remember { Animatable(0f) }
     val respuestasDelBot = estado.mensajes.count { it.deBot }
     LaunchedEffect(respuestasDelBot) {
@@ -127,7 +127,7 @@ fun SargentoScreen(
             }
         }
 
-        // Atajos por categoría
+        // Atajos por categoria
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -150,6 +150,7 @@ fun SargentoScreen(
     }
 }
 
+// Parte de arriba del chat con el Sargento animado
 @Composable
 private fun Encabezado(escribiendo: Boolean, salto: Float, alVerBanco: () -> Unit, alReiniciar: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer) {
@@ -191,7 +192,7 @@ private fun Encabezado(escribiendo: Boolean, salto: Float, alVerBanco: () -> Uni
     HorizontalDivider()
 }
 
-/** Burbuja del Sargento: avatar, título (si responde una pregunta), texto y sugerencias. */
+/** Burbuja del Sargento: avatar, titulo (si responde una pregunta), texto y sugerencias. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MensajeBot(m: MensajeChat, alElegir: (PreguntaFrecuente) -> Unit) {
@@ -230,6 +231,7 @@ private fun MensajeBot(m: MensajeChat, alElegir: (PreguntaFrecuente) -> Unit) {
     }
 }
 
+// Burbuja de lo que escribio el usuario
 @Composable
 private fun MensajeUsuario(texto: String) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -268,6 +270,7 @@ private fun Escribiendo() {
     }
 }
 
+// Cuadro para escribir y boton enviar
 @Composable
 private fun Redactor(texto: String, habilitado: Boolean, alCambiar: (String) -> Unit, alEnviar: () -> Unit) {
     Row(

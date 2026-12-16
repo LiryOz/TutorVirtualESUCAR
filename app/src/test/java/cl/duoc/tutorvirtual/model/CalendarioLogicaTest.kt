@@ -24,7 +24,7 @@ class CalendarioLogicaTest {
     @Test
     fun `diciembre 2026 empieza en martes y tiene grilla multiplo de 7`() {
         val celdas = celdasDelMes(YearMonth.of(2026, 12))
-        assertNull(celdas[0])                                   // lunes vacío
+        assertNull(celdas[0])                                   // lunes vacio
         assertEquals(LocalDate.of(2026, 12, 1), celdas[1])      // 1 de diciembre = martes
         assertEquals(0, celdas.size % 7)
         assertEquals(31, celdas.count { it != null })

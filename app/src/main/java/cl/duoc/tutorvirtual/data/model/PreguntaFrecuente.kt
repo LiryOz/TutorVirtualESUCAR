@@ -1,6 +1,6 @@
 package cl.duoc.tutorvirtual.data.model
 
-/** Categorías del banco de preguntas (caso 3.2: "ej. Citación, Metodología, Formato"). */
+/** Categorias del banco de preguntas (caso 3.2: "ej. Citacion, Metodologia, Formato"). */
 enum class CategoriaFaq(val etiqueta: String) {
     CITACION("Citación"),
     METODOLOGIA("Metodología"),
@@ -10,7 +10,7 @@ enum class CategoriaFaq(val etiqueta: String) {
 
 /**
  * Una pregunta frecuente con su respuesta instructiva.
- * [palabrasClave]: otras formas en que alguien podría preguntarlo (las usa el bot Sargento).
+ * [palabrasClave]: otras formas en que alguien podria preguntarlo (las usa el bot Sargento).
  */
 data class PreguntaFrecuente(
     val id: Int,

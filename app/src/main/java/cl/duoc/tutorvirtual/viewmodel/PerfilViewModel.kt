@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// Estado de la pantalla de perfil y ajustes
 data class PerfilUiState(
     val nombre: String = "",
     val rut: String = "",
@@ -48,7 +49,7 @@ data class PerfilUiState(
 )
 
 /**
- * Modificación del perfil: se guarda en Spring Boot (PUT /usuarios/me) y se copia en DataStore.
+ * Modificacion del perfil: se guarda en Spring Boot (PUT /usuarios/me) y se copia en DataStore.
  * La foto y los ajustes son solo locales (no viajan al servidor).
  */
 class PerfilViewModel(
@@ -78,22 +79,27 @@ class PerfilViewModel(
         }
     }
 
+    // Cambia el nombre y lo valida
     fun onNombreChange(v: String) = _estado.update {
         it.copy(nombre = v, errores = it.errores.copy(nombre = PerfilValidator.validarNombre(v)))
     }
 
+    // Cambia el RUT y lo valida
     fun onRutChange(v: String) = _estado.update {
         it.copy(rut = v, errores = it.errores.copy(rut = PerfilValidator.validarRut(v)))
     }
 
+    // Guarda la asignatura elegida
     fun onAsignaturaChange(v: Asignatura) = _estado.update {
         it.copy(asignatura = v, errores = it.errores.copy(asignatura = null))
     }
 
+    // Cambia el profesor guia
     fun onProfesorGuiaChange(v: String) = _estado.update {
         it.copy(profesorGuia = v, errores = it.errores.copy(profesorGuia = PerfilValidator.validarProfesorGuia(v, it.rol)))
     }
 
+    // Valida y guarda el perfil en el backend
     fun guardar() {
         val s = _estado.value
         if (s.guardando || !s.rol.puedeModificarDatos) return   // la Visita no modifica nada
@@ -117,16 +123,20 @@ class PerfilViewModel(
 
     // ---------- Contraseña ----------
 
+    // Cambia la contrasena actual escrita
     fun onPasswordActualChange(v: String) = _estado.update { it.copy(passwordActual = v, errorPasswordActual = null) }
 
+    // Cambia la nueva contrasena y la valida
     fun onPasswordNuevaChange(v: String) = _estado.update {
         it.copy(passwordNueva = v, errorPasswordNueva = AuthValidator.validarPasswordNueva(v))
     }
 
+    // Revisa que la confirmacion sea igual
     fun onPasswordConfirmacionChange(v: String) = _estado.update {
         it.copy(passwordConfirmacion = v, errorPasswordConfirmacion = AuthValidator.validarConfirmacion(it.passwordNueva, v))
     }
 
+    // Valida y envia el cambio de contrasena
     fun cambiarPassword() {
         val s = _estado.value
         if (s.cambiandoPassword || !s.rol.puedeModificarDatos) return
@@ -152,10 +162,12 @@ class PerfilViewModel(
 
     // ---------- Locales ----------
 
+    // Activa o apaga las notificaciones de plazos
     fun cambiarRecordatorios(activo: Boolean) {
         viewModelScope.launch { preferencias.cambiarRecordatorios(activo) }
     }
 
+    // Activa o apaga el texto grande
     fun cambiarTextoGrande(activo: Boolean) {
         viewModelScope.launch { preferencias.cambiarTextoGrande(activo) }
     }
@@ -169,12 +181,15 @@ class PerfilViewModel(
         }
     }
 
+    // Cierra la sesion y vuelve al login
     fun cerrarSesion() {
         viewModelScope.launch { auth.cerrarSesion() }
     }
 
+    // Borra el mensaje despues de mostrarlo
     fun mensajeMostrado() = _estado.update { it.copy(mensaje = null) }
 
+    // Muestra un mensaje que viene de la pantalla
     fun avisar(texto: String) = _estado.update { it.copy(mensaje = texto) }
 
     companion object {

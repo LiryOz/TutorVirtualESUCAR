@@ -16,7 +16,7 @@ import java.io.File
 import java.time.LocalDateTime
 
 /**
- * Conversación de los hitos (se guarda en el celular con Room).
+ * Conversacion de los hitos (se guarda en el celular con Room).
  * Los archivos adjuntos se copian a la carpeta PRIVADA [carpeta] (filesDir/comentarios).
  */
 class ComentarioRepository(
@@ -24,10 +24,11 @@ class ComentarioRepository(
     private val carpeta: File
 ) {
 
+    // Comentarios de un hito convertidos al modelo
     fun observarDe(hitoId: Long): Flow<List<Comentario>> =
         dao.observarDe(hitoId).map { lista -> lista.map { it.aModelo() } }
 
-    /** hitoId -> cuántos comentarios tiene y si el último es de un docente. */
+    /** hitoId -> cuantos comentarios tiene y si el ultimo es de un docente. */
     fun observarResumen(): Flow<Map<Long, ResumenConversacion>> =
         dao.observarResumen().map { filas ->
             filas.associate { it.hitoId to ResumenConversacion(it.cantidad, it.ultimoEsDocente) }
@@ -41,7 +42,7 @@ class ComentarioRepository(
             autorNombre = autor.nombre.ifBlank { autor.correo },
             autorCorreo = autor.correo,
             autorRol = autor.rol.etiqueta,
-            esDocente = autor.rol.puedeAprobarHitos,   // profesor guía y administrador
+            esDocente = autor.rol.puedeAprobarHitos,   // profesor guia y administrador
             texto = texto.trim(),
             fecha = LocalDateTime.now(),
             adjunto = adjunto
@@ -50,12 +51,13 @@ class ComentarioRepository(
         return nuevo.copy(id = id)
     }
 
-    /** Borra el comentario y su archivo (si tenía). */
+    /** Borra el comentario y su archivo (si tenia). */
     suspend fun eliminar(comentario: Comentario) {
         dao.eliminar(comentario.aEntidad())
         comentario.adjunto?.ruta?.let { ruta -> withContext(Dispatchers.IO) { File(ruta).delete() } }
     }
 
+    // Copia el archivo del comentario a la carpeta privada
     private suspend fun guardarArchivo(archivo: ArchivoNuevo): Adjunto = withContext(Dispatchers.IO) {
         carpeta.mkdirs()
         val nombreSeguro = archivo.nombre.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -71,6 +73,7 @@ class ComentarioRepository(
         )
     }
 
+    // Decide si el archivo es PDF, Word o imagen
     private fun tipoDe(nombre: String, mime: String): TipoAdjunto {
         val n = nombre.lowercase()
         return when {

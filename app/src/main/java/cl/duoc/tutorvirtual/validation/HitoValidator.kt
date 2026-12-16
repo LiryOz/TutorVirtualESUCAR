@@ -16,10 +16,10 @@ data class HitoErrores(
 }
 
 /**
- * Reglas de validación del formulario de hito.
- * Es Kotlin puro: NO conoce Compose ni Android. Así la lógica queda separada
- * de la interfaz (rúbrica IE 2.2.1) y se puede probar con JUnit.
- * Tipos de validación (2.3.2): obligatorios, largo, rango de fechas y dependencia entre campos.
+ * Reglas de validacion del formulario de hito.
+ * Es Kotlin puro: NO conoce Compose ni Android. Asi la logica queda separada
+ * de la interfaz (rubrica IE 2.2.1) y se puede probar con JUnit.
+ * Tipos de validacion (2.3.2): obligatorios, largo, rango de fechas y dependencia entre campos.
  */
 object HitoValidator {
 
@@ -28,6 +28,7 @@ object HitoValidator {
     const val DESCRIPCION_MIN = 10
     const val DESCRIPCION_MAX = 300
 
+    // Titulo obligatorio con largo valido
     fun validarTitulo(titulo: String): String? {
         val t = titulo.trim()
         return when {
@@ -38,6 +39,7 @@ object HitoValidator {
         }
     }
 
+    // Descripcion con largo valido
     fun validarDescripcion(descripcion: String): String? {
         val d = descripcion.trim()
         return when {
@@ -48,6 +50,7 @@ object HitoValidator {
         }
     }
 
+    // Formato pedido obligatorio
     fun validarFormato(formato: String): String? {
         val f = formato.trim()
         return when {
@@ -58,9 +61,9 @@ object HitoValidator {
     }
 
     /**
-     * Dependencia entre campos: un hito que aún NO se entrega no puede tener
-     * una fecha límite pasada. Solo se revisa si la fecha es nueva o cambió,
-     * para poder editar otros datos de un hito que ya venció.
+     * Dependencia entre campos: un hito que aun NO se entrega no puede tener
+     * una fecha limite pasada. Solo se revisa si la fecha es nueva o cambio,
+     * para poder editar otros datos de un hito que ya vencio.
      */
     fun validarFecha(
         fecha: LocalDate?,
@@ -74,7 +77,7 @@ object HitoValidator {
         else -> null
     }
 
-    /** Regla de negocio del caso: solo el profesor guía aprueba hitos. */
+    /** Regla de negocio del caso: solo el profesor guia aprueba hitos. */
     fun validarEstado(
         estado: EstadoHito,
         esProfesor: Boolean,

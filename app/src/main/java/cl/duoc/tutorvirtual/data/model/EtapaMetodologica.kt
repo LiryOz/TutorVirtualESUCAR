@@ -1,9 +1,9 @@
 package cl.duoc.tutorvirtual.data.model
 
 /**
- * Una etapa del trabajo de título (ej.: "Marco teórico").
+ * Una etapa del trabajo de titulo (ej.: "Marco teorico").
  * [orientaciones] = el paso a paso que debe seguir el estudiante.
- * [pauta] = criterios de evaluación simplificados de la etapa (caso 3.2 "Pautas y rúbricas").
+ * [pauta] = criterios de evaluacion simplificados de la etapa (caso 3.2 "Pautas y rubricas").
  */
 data class EtapaMetodologica(
     val id: Int,
@@ -13,7 +13,7 @@ data class EtapaMetodologica(
     val pauta: List<CriterioPauta>
 )
 
-/** Un criterio de la rúbrica: qué se evalúa y qué se espera para lograrlo. */
+/** Un criterio de la rubrica: que se evalua y que se espera para lograrlo. */
 data class CriterioPauta(
     val criterio: String,
     val queSeEspera: String

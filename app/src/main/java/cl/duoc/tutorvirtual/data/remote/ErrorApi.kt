@@ -7,7 +7,7 @@ import java.io.IOException
 /**
  * Errores de red convertidos en excepciones propias del dominio (IL 1.3: manejo de excepciones).
  * HERENCIA: todas extienden ErrorApi. POLIMORFISMO: cada una entrega su propio [mensajeUsuario].
- * El ViewModel solo muestra `error.mensajeUsuario`, sin preguntar qué tipo de error fue.
+ * El ViewModel solo muestra `error.mensajeUsuario`, sin preguntar que tipo de error fue.
  */
 sealed class ErrorApi(mensaje: String, causa: Throwable? = null) : Exception(mensaje, causa) {
 
@@ -29,7 +29,7 @@ sealed class ErrorApi(mensaje: String, causa: Throwable? = null) : Exception(men
         override val mensajeUsuario get() = detalle ?: "Tu rol no tiene permiso para esta acción."
     }
 
-    /** 400/404/409...: el servidor explica qué pasó (ej: "Ya existe una cuenta con ese correo"). */
+    /** 400/404/409...: el servidor explica que paso (ej: "Ya existe una cuenta con ese correo"). */
     class Validacion(override val mensajeUsuario: String, val campos: Map<String, String> = emptyMap()) :
         ErrorApi(mensajeUsuario)
 
@@ -41,7 +41,7 @@ sealed class ErrorApi(mensaje: String, causa: Throwable? = null) : Exception(men
     companion object {
         private val gson = Gson()
 
-        /** Traduce cualquier excepción de Retrofit/OkHttp a un ErrorApi. */
+        /** Traduce cualquier excepcion de Retrofit/OkHttp a un ErrorApi. */
         fun desde(e: Throwable): ErrorApi = when (e) {
             is ErrorApi -> e
             is HttpException -> {
@@ -72,6 +72,6 @@ suspend fun <T> llamarApi(bloque: suspend () -> T): T =
         throw ErrorApi.desde(e)
     }
 
-/** Mensaje listo para mostrar al usuario de cualquier excepción. */
+/** Mensaje listo para mostrar al usuario de cualquier excepcion. */
 val Throwable.mensajeUsuario: String
     get() = (this as? ErrorApi)?.mensajeUsuario ?: (message ?: "Ocurrió un error inesperado")
