@@ -7,13 +7,6 @@ notebook; el celular llega a él por la **misma red WiFi**.
 Proyecto de la **Evaluación Final Transversal (EFT)** de DSY1105 – Desarrollo de Aplicaciones Móviles (Duoc UC).
 Descargar el APK: https://github.com/LiryOz/TutorVirtualESUCAR/raw/production-render/apk/TutorVirtualESUCAR-release.apk
 
-Descargar usando QR:
-<img width="1024" height="1024" alt="openqr-url-1797457958319" src="https://github.com/user-attachments/assets/dc1fe1db-f292-4227-8fb4-0ddc536954e2" />
-
-Ver video promocional: https://drive.google.com/file/d/1OXP3oQp11nBaZ5oVWAMHOVqI22a3-4yW/view?usp=sharing
-
-<img width="1024" height="1024" alt="openqr-url-1797458394237" src="https://github.com/user-attachments/assets/833f3506-d8b7-47fc-af46-d8852cc84dc5" />
-
 ## Equipo
 
 | Integrante | GitHub |
@@ -206,9 +199,9 @@ app/src/main/java/cl/duoc/tutorvirtual/
 - Commits por integrante: https://github.com/LiryOz/TutorVirtualESUCAR/commits
 - Planificación en Trello: https://trello.com/invite/b/6b20b316acd416accc1aea43/ATTIc9f194bcf9811a46e3ba9c1dcf4db6c2A8FA4144/aplicacion-tutorvirtualesucar
 
-## Notas
+Descargar usando QR:
+<img width="1024" height="1024" alt="openqr-url-1797457958319" src="https://github.com/user-attachments/assets/dc1fe1db-f292-4227-8fb4-0ddc536954e2" />
 
-- Esta rama (`main`) usa el backend en el notebook (misma red WiFi). La rama `production-render` usa el backend
-  publicado en Render.
-- Los hitos, su material y sus comentarios se guardan en el teléfono (Room): se ven en el mismo dispositivo.
-  Los avisos masivos, en cambio, están en el backend y llegan a todos los celulares conectados a él.
+Ver video promocional: https://drive.google.com/file/d/1OXP3oQp11nBaZ5oVWAMHOVqI22a3-4yW/view?usp=sharing
+
+<img width="1024" height="1024" alt="openqr-url-1797458394237" src="https://github.com/user-attachments/assets/833f3506-d8b7-47fc-af46-d8852cc84dc5" />
